@@ -40,8 +40,8 @@
   // ---------- 자료 읽기 ----------
   async function load() {
     const v = Date.now(), get = n => fetch('data/' + n + '.json?v=' + v).then(r => r.json());
-    const [daily, sales, stores, cvs, feedback, sched, meta, funnel, ops, inv, panel, mpos, gift, devIn, sampling, solo] = await Promise.all([get('daily'), get('sales'), get('stores'), get('cvs'), get('feedback'), get('schedule'), get('meta'), get('funnel').catch(() => []), get('ops').catch(() => []), get('inventory').catch(() => []), get('panel').catch(() => []), get('mpos').catch(() => []), get('gift').catch(() => []), get('device_in').catch(() => []), get('sampling').catch(() => []), get('solo').catch(() => [])]);
-    D.funnel = funnel; D.ops = ops; D.inv = inv; D.panel = panel; D.mpos = mpos; D.gift = gift; D.deviceIn = devIn; D.sampling = sampling; D.solo = solo;
+    const [daily, sales, stores, cvs, feedback, sched, meta, funnel, ops, inv, panel, mpos, gift, devIn, sampling, solo, night] = await Promise.all([get('daily'), get('sales'), get('stores'), get('cvs'), get('feedback'), get('schedule'), get('meta'), get('funnel').catch(() => []), get('ops').catch(() => []), get('inventory').catch(() => []), get('panel').catch(() => []), get('mpos').catch(() => []), get('gift').catch(() => []), get('device_in').catch(() => []), get('sampling').catch(() => []), get('solo').catch(() => []), get('night').catch(() => [])]);
+    D.funnel = funnel; D.ops = ops; D.inv = inv; D.panel = panel; D.mpos = mpos; D.gift = gift; D.deviceIn = devIn; D.sampling = sampling; D.solo = solo; D.night = night;
     D.daily = daily; D.sales = decode(sales); D.stores = decode(stores); D.cvs = decode(cvs); D.feedback = feedback; D.sched = decode(sched); D.meta = meta;
     const addm = r => { r.월 = r.일자.slice(0, 7); r.연도 = r.일자.slice(0, 4); r.요일 = wday(r.일자); };
     D.daily.forEach(addm); D.sales.forEach(addm); D.stores.forEach(addm); D.cvs.forEach(addm); D.sched.forEach(addm);
@@ -408,6 +408,30 @@
     const sh = []; (m.점포유형 || []).forEach(r => sh.push({ 구분: '점포 유형', 항목: r.구분, 일인: r.일인, 이인: r.이인 })); (m.브랜드 || []).forEach(r => sh.push({ 구분: '브랜드', 항목: r.브랜드, 일인: r.일인, 이인: r.이인 })); (m.색상 || []).forEach(r => sh.push({ 구분: '색상', 항목: r.색상, 일인: r.일인, 이인: r.이인 }));
     dash.set('so_share', sh); dash.set('so_rank', m.팀순위 || []);
   }
+
+  // ---------- 야간 운영 (night.json: 보고용 리포트 판매 데이터의 주간/야간 열, 필터 무관) ----------
+  function nightPanel() {
+    const M = D.night || []; if (!M.length) { $('ni-note').textContent = '야간 판매가 있는 달의 자료가 없습니다.'; return; }
+    const m = M.find(o => o.월 === F.month) || M[M.length - 1]; const N = m.야간, Dd = m.주간;
+    const md = s => s ? s.slice(5).replace('-', '/') : '';
+    const h = v => v == null ? '—' : (Math.floor(v) + '시 ' + String(Math.round((v % 1) * 60)).padStart(2, '0') + '분');
+    const f2 = v => v == null ? '—' : d3.format('.2f')(v), f1 = v => v == null ? '—' : d3.format('.1f')(v), fi = v => v == null ? '—' : d3.format(',')(v);
+    $('ni-month').textContent = mlabel(m.월); $('ni-range').textContent = '야간 운영은 ' + md(m.시작) + '~' + md(m.끝) + ' (' + N.일수 + '일, ' + h(N.활동시작) + '~' + h(N.활동종료) + ')이고, 주간 수치도 같은 날짜 범위만 셉니다.';
+    $('ni-k1').textContent = fi(N.판매); $('ni-k1b').textContent = f1(m.야간비중); $('ni-k1c').textContent = f1(N.판매 / N.일수);
+    $('ni-k2').textContent = f2(N.팀일당판매); $('ni-k2b').textContent = f2(Dd.팀일당판매); $('ni-k2c').textContent = fi(N.판매발생팀일); $('ni-k2d').textContent = f1(N.하루팀수);
+    $('ni-k3').textContent = f2(N.시간당판매); $('ni-k3b').textContent = f2(Dd.시간당판매); $('ni-k3c').textContent = f1(N.활동시간); $('ni-k3d').textContent = f1(Dd.활동시간);
+    $('ni-k4').textContent = f1(N.회원가입율); $('ni-k4b').textContent = f1(Dd.회원가입율); $('ni-k4c').textContent = f1(N.카카오율); $('ni-k4d').textContent = f1(Dd.카카오율);
+    $('ni-k5').textContent = f1(N.복수구매); $('ni-k5b').textContent = f1(Dd.복수구매); $('ni-k5c').textContent = f2(N.기프트); $('ni-k5d').textContent = f2(Dd.기프트);
+    $('ni-k6').textContent = f1(N.오대이상); $('ni-k6b').textContent = f1(Dd.오대이상); $('ni-k6c').textContent = N.최대; $('ni-k6d').textContent = Dd.최대;
+    const rows = [['판매 합계 (대)', '판매', fi], ['판매 건수', '건수', fi], ['매출 (원)', '매출', fi], ['운영 일수', '일수', fi], ['판매 발생 팀·일', '판매발생팀일', fi], ['하루 판매 팀 수', '하루팀수', f1],
+      ['팀·일당 판매', '팀일당판매', f2], ['인당 판매 (2인 기준)', '인당판매', f2], ['활동 시간 (시간)', '활동시간', f1], ['시간당 판매 (팀)', '시간당판매', f2], ['활동 시작', '활동시작', h], ['활동 종료', '활동종료', h], ['첫 판매', '첫판매', h], ['마지막 판매', '마지막판매', h],
+      ['중앙값', '중앙값', f1], ['5대 이상 팀·일 %', '오대이상', f1], ['하루 최대 (대)', '최대', String], ['MPOS 현장 결제 비중 %', 'MPOS비중', f1], ['회원가입 완료 % (기재 건)', '회원가입율', f1], ['카카오 친구추가 % (기재 건)', '카카오율', f1], ['회원가입 항목 기재 비율 %', '기재비율', f1],
+      ['복수 구매 건 비율 %', '복수구매', f1], ['기프트카드 / 판매 1대', '기프트', f2], ['프런트 패널 / 판매 1대', '패널', f2], ['흡연구역 판매 비중 %', '흡연구역비중', f1]];
+    dash.set('ni_main', rows.map(([k, f, fmt]) => ({ 지표: k, 야간: N[f] == null ? '—' : fmt(N[f]), 주간: Dd[f] == null ? '—' : fmt(Dd[f]) })));
+    dash.set('ni_day', (m.일별 || []).slice().reverse()); dash.set('ni_hour', m.시간대별 || []);
+    const sh = []; (m.점포유형 || []).forEach(r => sh.push({ 구분: '점포 유형', 항목: r.구분, 야간: r.야간, 야간비중: r.야간비중, 주간비중: r.주간비중 })); (m.브랜드 || []).forEach(r => sh.push({ 구분: '브랜드', 항목: r.브랜드, 야간: r.야간, 야간비중: r.야간비중, 주간비중: r.주간비중 })); (m.색상 || []).forEach(r => sh.push({ 구분: '색상', 항목: r.색상, 야간: r.야간, 야간비중: r.야간비중, 주간비중: r.주간비중 }));
+    dash.set('ni_share', sh); dash.set('ni_team', m.팀별 || []); dash.set('ni_store', m.점포상위 || []); dash.set('ni_dist', m.분포 || []);
+  }
   function showPanel() {
     const id = (location.hash || '#overview').slice(1);
     const a = document.querySelector('#tabs a[href="#' + id + '"]') || document.querySelector('#tabs a');
@@ -417,5 +441,5 @@
   }
   addEventListener('hashchange', showPanel);
 
-  load().then(() => { buildBar(); apply(); soloPanel(); setupSubTabs(); showPanel(); }).catch(e => { console.error(e); $('badge').textContent = '자료를 읽지 못했습니다'; });
+  load().then(() => { buildBar(); apply(); soloPanel(); nightPanel(); setupSubTabs(); showPanel(); }).catch(e => { console.error(e); $('badge').textContent = '자료를 읽지 못했습니다'; });
 })();

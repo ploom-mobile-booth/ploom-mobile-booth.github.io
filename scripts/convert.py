@@ -363,3 +363,7 @@ try:
     import solo   # 1인 근무팀 vs 2인 근무팀 비교 → docs/data/solo.json
 except Exception as e:
     print("solo.json 건너뜀:", e)
+try:
+    import night   # 야간 운영 분석 → docs/data/night.json
+except Exception as e:
+    print("night.json 건너뜀:", e)

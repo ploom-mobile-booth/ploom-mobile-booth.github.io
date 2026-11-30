@@ -1,0 +1,98 @@
+# -*- coding: utf-8 -*-
+"""야간 운영 분석 → docs/data/night.json
+출처: 보고용 데일리 리포트의 판매 데이터 탭(주간/야간 열)만. 야간 배정표가 리포트에 없어 "판매 발생 팀·일" 기준으로 집계하고,
+같은 날짜 범위의 주간과 나란히 비교한다. 이름은 옮기지 않는다. convert.py 가 끝에서 함께 실행한다.
+"""
+import os, re, glob, json, warnings
+import numpy as np, pandas as pd
+warnings.filterwarnings("ignore")
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT = os.path.join(ROOT, "docs", "data", "night.json")
+BASE = r"C:\Users\VRID\OneDrive\Desktop\2026 Ploom Project\D2C\데일리 리포트\보고용"
+def kd(v):
+    if isinstance(v, pd.Timestamp): return v.strftime("%Y-%m-%d")
+    m = re.match(r"(\d{4})[.\-/]\s*(\d{1,2})[.\-/]\s*(\d{1,2})", str(v)); return f"{m.group(1)}-{int(m.group(2)):02d}-{int(m.group(3)):02d}" if m else None
+def tnum(v): m = re.search(r"\d+", str(v)); return int(m.group()) if m else None
+def hr(v):
+    s = str(v)
+    if ":" in s:
+        h, m = s.split(":")[:2]; return int(h) + int(m) / 60
+    return getattr(v, "hour", np.nan)
+def r(x, n=2):
+    try: return None if x is None or np.isnan(x) else round(float(x), n)
+    except Exception: return x
+def recs(df): return json.loads(df.to_json(orient="records", force_ascii=False))
+
+def one_month(f):
+    if "판매 데이터" not in pd.ExcelFile(f).sheet_names: return None
+    sa = pd.read_excel(f, sheet_name="판매 데이터", header=0); sa.columns = [str(c).strip() for c in sa.columns]
+    col = lambda *names: next((c for c in sa.columns if any(re.search(p, c) for p in names)), None)
+    C = dict(date=col(r"^Date$", r"^날짜$"), team=col(r"Team ID", r"^팀"), shift=col(r"주간/야간", r"운영 구분"), time=col(r"Sales Time", r"판매 시간"), stype=col(r"Store Type", r"점포 구분"),
+             chain=col(r"Store Chain", r"점포 타입"), store=col(r"Store Name", r"^점포명"), method=col(r"Transaction", r"판매 경로"), color=col(r"Device Color", r"디바이스 컬러"), qty=col(r"^Sales Qty", r"판매 수량"),
+             price=col(r"Selling Price"), member=col(r"^Membership", r"회원가입"), kakao=col(r"Kakao", r"카카오"), gift=col(r"Gift Card", r"기프트카드"), panel=col(r"Front Panel Qty", r"프런트 패널 (지급 )?수량"),
+             remarks=col(r"^Remarks$"), ast=col(r"Activity Start", r"활동 시작"), aen=col(r"Activity End", r"활동 종료"))
+    if not C["shift"]: return None
+    sa["일자"] = sa[C["date"]].map(kd); sa = sa[sa.일자.notna()].copy()
+    sa["야간"] = sa[C["shift"]].astype(str).str.contains("야간")
+    if not sa.야간.any(): return None
+    sa["팀번호"] = sa[C["team"]].map(tnum) if C["team"] else None
+    sa["수량"] = pd.to_numeric(sa[C["qty"]], errors="coerce").fillna(1)
+    sa["MPOS"] = sa[C["method"]].astype(str).str.contains("MPOS")
+    mem = sa[C["member"]].astype(str); sa["회원"] = mem.str.contains("완료") & ~mem.str.contains("미완료"); sa["회원응답"] = mem.str.contains("완료")
+    kk = sa[C["kakao"]].astype(str); sa["카카오"] = kk.str.contains("완료") & ~kk.str.contains("미완료"); sa["카카오응답"] = kk.str.contains("완료")
+    sa["기프트"] = pd.to_numeric(sa[C["gift"]], errors="coerce").fillna(0) if C["gift"] else 0
+    def pq(v):
+        t = str(v)
+        if t in ("nan", "-", ""): return 0
+        return sum((pd.to_numeric(x.strip(), errors="coerce") or 0) for x in t.split("/"))
+    sa["패널"] = sa[C["panel"]].map(pq) if C["panel"] else 0
+    sa["복수"] = sa[C["remarks"]].astype(str).str.contains(r"1인 [2-9]개") if C["remarks"] else False
+    sa["시"] = sa[C["time"]].map(lambda v: int(hr(v)) if pd.notna(hr(v)) else np.nan)
+    sa["활동시작"] = sa[C["ast"]].map(hr) if C["ast"] else np.nan; sa["활동종료"] = sa[C["aen"]].map(hr) if C["aen"] else np.nan
+    sa["흡연구역"] = sa[C["stype"]].astype(str).str.contains("흡연")
+    sa["매출"] = pd.to_numeric(sa[C["price"]], errors="coerce").fillna(0) if C["price"] else 0
+    N = sa[sa.야간].copy(); days = sorted(N.일자.unique()); start, end = days[0], days[-1]
+    D = sa[(~sa.야간) & (sa.일자 >= start) & (sa.일자 <= end)].copy()
+    def td(df):
+        df = df[df.팀번호.notna()] if df.팀번호.notna().any() else df
+        return df.groupby(["일자", "팀번호"]).agg(판매=("수량", "sum"), 건수=("수량", "size"), 활동시작=("활동시작", "min"), 활동종료=("활동종료", "max"), 첫판매=("시", "min"), 마지막판매=("시", "max")).reset_index()
+    tn, tdd = td(N), td(D)
+    def summ(df, t):
+        s = len(t); hrs = (t.활동종료 - t.활동시작).mean()
+        return {"판매": int(df.수량.sum()), "건수": int(len(df)), "매출": int(df.매출.sum()), "일수": int(df.일자.nunique()), "판매발생팀일": int(s), "하루팀수": r(s / max(df.일자.nunique(), 1), 1),
+                "팀일당판매": r(df.수량.sum() / max(s, 1)), "인당판매": r(df.수량.sum() / max(s, 1) / 2), "활동시간": r(hrs), "시간당판매": r(df.수량.sum() / max(s, 1) / hrs) if hrs else None,
+                "활동시작": r(t.활동시작.mean()), "활동종료": r(t.활동종료.mean()), "첫판매": r(t.첫판매.mean()), "마지막판매": r(t.마지막판매.mean()),
+                "오대이상": r((t.판매 >= 5).mean() * 100, 1), "최대": int(t.판매.max()) if s else 0, "중앙값": r(t.판매.median(), 1),
+                "MPOS비중": r(df.MPOS.mean() * 100, 1), "회원가입율": r(df.회원.sum() / max(df.회원응답.sum(), 1) * 100, 1), "카카오율": r(df.카카오.sum() / max(df.카카오응답.sum(), 1) * 100, 1), "기재비율": r(df.회원응답.mean() * 100, 1),
+                "복수구매": r(df.복수.mean() * 100, 1), "기프트": r(df.기프트.sum() / max(df.수량.sum(), 1)), "패널": r(df.패널.sum() / max(df.수량.sum(), 1)), "흡연구역비중": r(df.흡연구역.mean() * 100, 1)}
+    out = {"월": start[:7], "파일": os.path.basename(f), "시작": start, "끝": end, "야간": summ(N, tn), "주간": summ(D, tdd), "야간비중": r(N.수량.sum() / max(sa[(sa.일자 >= start) & (sa.일자 <= end)].수량.sum(), 1) * 100, 1)}
+    # 일별: 야간 판매·팀 수·팀당, 주간 판매
+    nd = N.groupby("일자").agg(야간판매=("수량", "sum"), 야간건수=("수량", "size")).join(tn.groupby("일자").size().rename("야간팀")).join(D.groupby("일자").수량.sum().rename("주간판매")).fillna(0)
+    nd["야간팀당"] = (nd.야간판매 / nd.야간팀.replace(0, np.nan)).round(2); nd["야간비중"] = (nd.야간판매 / (nd.야간판매 + nd.주간판매) * 100).round(1)
+    out["일별"] = [{"일자": i, **{k: (r(v) if isinstance(v, float) else int(v)) for k, v in row.items()}} for i, row in nd.iterrows()]
+    hb = N.groupby("시").수량.sum(); out["시간대별"] = [{"시": int(i), "판매": int(v), "비중": r(v / hb.sum() * 100, 1), "팀일당": r(v / max(len(tn), 1), 2)} for i, v in hb.items() if not np.isnan(i)]
+    def shares(key, label):
+        a = N.groupby(key).수량.sum(); b = D.groupby(key).수량.sum(); keys = sorted(set(a.index) | set(b.index))
+        return [{label: str(k), "야간": int(a.get(k, 0)), "야간비중": r(a.get(k, 0) / max(a.sum(), 1) * 100, 1), "주간비중": r(b.get(k, 0) / max(b.sum(), 1) * 100, 1)} for k in keys]
+    out["점포유형"] = shares(C["stype"], "구분"); out["브랜드"] = shares(C["chain"], "브랜드"); out["색상"] = shares(C["color"], "색상")
+    tr = tn.groupby("팀번호").agg(판매일=("판매", "size"), 판매=("판매", "sum"), 팀일당=("판매", "mean"), 최대=("판매", "max")).round(2).reset_index().sort_values("판매", ascending=False)
+    tr["팀번호"] = tr.팀번호.astype(int); out["팀별"] = recs(tr)
+    st = N.groupby([C["store"], C["chain"], C["stype"]]).수량.sum().reset_index().sort_values("수량", ascending=False).head(15); st.columns = ["점포", "브랜드", "구분", "판매"]; out["점포상위"] = recs(st)
+    bins = [-1, 0, 1, 2, 3, 4, 5, 7, 9, 999]; labels = ["0", "1", "2", "3", "4", "5", "6~7", "8~9", "10+"]
+    dn = (pd.cut(tn.판매, bins=bins, labels=labels).value_counts(normalize=True).sort_index() * 100).round(1); dd = (pd.cut(tdd.판매, bins=bins, labels=labels).value_counts(normalize=True).sort_index() * 100).round(1)
+    out["분포"] = [{"판매": str(k), "야간": r(dn.get(k, 0), 1), "주간": r(dd.get(k, 0), 1)} for k in labels]
+    return out
+
+def run():
+    months = []
+    for mdir in sorted(glob.glob(os.path.join(BASE, "*월"))):
+        fs = [f for f in glob.glob(os.path.join(mdir, "*.xlsx")) if re.search(r"_(\d{4})\.xlsx$", f) and not os.path.basename(f).startswith("~$")]
+        if not fs: continue
+        f = max(fs, key=lambda p: re.search(r"_(\d{4})\.xlsx$", p).group(1))
+        try: o = one_month(f)
+        except Exception as e: print("  night 건너뜀", os.path.basename(f), e); o = None
+        if o: months.append(o)
+    months.sort(key=lambda o: o["월"])
+    json.dump(months, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    print(f"  night.json: {len(months)}달 ({', '.join(o['월'] + ' 야간 ' + str(o['야간']['판매']) + '대' for o in months)})")
+run()

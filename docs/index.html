@@ -210,6 +210,38 @@
       <div class="tw"><table data-source="o_month"><thead><tr><th data-field="월">월</th><th class="n" data-field="팀일">팀·일</th><th data-field="시작중앙값">시작 중앙값</th><th data-field="시작평균">시작 평균</th><th class="n" data-field="10시30분전시작비율">10:30 전 시작 %</th><th class="n" data-field="평균활동시간">활동 시간</th><th class="n" data-field="하루방문점포">하루 방문 점포</th><th class="n" data-field="이동팀일비율">이동 팀·일 %</th><th class="n" data-field="팀일당판매">팀·일당 판매</th><th class="n" data-field="미판매율">미판매 %</th></tr></thead>
       <tbody data-draw="tbl" data-cols="월,팀일,시작중앙값,시작평균,10시30분전시작비율,평균활동시간,하루방문점포,이동팀일비율,팀일당판매,미판매율" data-fmts=",,,,.1f,.1f,.2f,.1f,.2f,.1f"></tbody></table></div></div>
 
+    <h2 style="margin-top:var(--cds-gap-xl)" id="ni-h2">야간 운영</h2>
+    <p class="note" style="margin-bottom:var(--cds-gap-md)" id="ni-note">보고용 리포트 판매 데이터 탭의 주간/야간 열로 만든 비교입니다. 위 필터와 무관하게 <span id="ni-month">—</span> 자료를 보여 줍니다(월 필터로 달만 고를 수 있음). <span id="ni-range"></span></p>
+    <div class="kpis">
+      <div class="kpi"><div class="k">야간 판매</div><div class="v"><span id="ni-k1">—</span><span class="u">대</span></div><div class="s">같은 기간 전체의 <span id="ni-k1b">—</span>% · 하루 평균 <span id="ni-k1c">—</span>대</div><div class="ic o"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></div></div>
+      <div class="kpi"><div class="k">야간 팀·일당 판매</div><div class="v"><span id="ni-k2">—</span><span class="u">대</span></div><div class="s">주간 <span id="ni-k2b">—</span>대 · 판매 발생 팀·일 <span id="ni-k2c">—</span>개 (하루 <span id="ni-k2d">—</span>팀)</div><div class="ic g"><svg viewBox="0 0 24 24"><path d="M4 17l5-6 4 4 7-8"/><path d="M16 7h4v4"/></svg></div></div>
+      <div class="kpi"><div class="k">시간당 판매 (팀 기준)</div><div class="v"><span id="ni-k3">—</span><span class="u">대</span></div><div class="s">주간 <span id="ni-k3b">—</span>대 · 야간 <span id="ni-k3c">—</span>시간 / 주간 <span id="ni-k3d">—</span>시간 활동</div><div class="ic b"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></div></div>
+      <div class="kpi"><div class="k">회원가입 (기재 건 기준)</div><div class="v"><span id="ni-k4">—</span><span class="u">%</span></div><div class="s">주간 <span id="ni-k4b">—</span>% · 카카오 야간 <span id="ni-k4c">—</span>% / 주간 <span id="ni-k4d">—</span>%</div><div class="ic p"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></div></div>
+      <div class="kpi"><div class="k">복수 구매 건 비율</div><div class="v"><span id="ni-k5">—</span><span class="u">%</span></div><div class="s">주간 <span id="ni-k5b">—</span>% · 기프트카드/판매 야간 <span id="ni-k5c">—</span> / 주간 <span id="ni-k5d">—</span></div><div class="ic o"><svg viewBox="0 0 24 24"><path d="M6 7h12l1 13H5z"/><path d="M9 7V5a3 3 0 0 1 6 0v2"/></svg></div></div>
+      <div class="kpi"><div class="k">하루 5대 이상 팀·일</div><div class="v"><span id="ni-k6">—</span><span class="u">%</span></div><div class="s">주간 <span id="ni-k6b">—</span>% · 야간 최대 <span id="ni-k6c">—</span>대 / 주간 최대 <span id="ni-k6d">—</span>대</div><div class="ic g"><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg></div></div>
+    </div>
+    <div class="grid2" style="margin-top:var(--cds-gap-md)">
+      <div class="card"><h3>야간 · 주간 지표 비교 (같은 기간)</h3>
+        <div class="tw"><table data-source="ni_main"><thead><tr><th data-field="지표">지표</th><th data-field="야간">야간</th><th data-field="주간">주간</th></tr></thead><tbody data-draw="tbl" data-limit="0" data-cols="지표,야간,주간" data-fmts=",,"></tbody></table></div>
+        <p class="note">야간은 리포트에 배정표가 없어 "판매 발생 팀·일"(그날 1대 이상 판 팀) 기준이고, 주간도 같은 기준으로 맞췄습니다. 인당은 2인 팀 기준.</p></div>
+      <div class="card"><h3>일별 야간 판매</h3>
+        <div class="tw"><table data-source="ni_day"><thead><tr><th data-field="일자">일자</th><th class="n" data-field="야간판매">야간 판매</th><th class="n" data-field="야간팀">판매 팀 수</th><th class="n" data-field="야간팀당">팀당</th><th class="n" data-field="주간판매">주간 판매</th><th class="n" data-field="야간비중">야간 비중 %</th></tr></thead><tbody data-draw="tbl" data-limit="0" data-cols="일자,야간판매,야간팀,야간팀당,주간판매,야간비중" data-fmts=",,,.2f,,.1f"></tbody></table></div></div>
+    </div>
+    <div class="grid2" style="margin-top:var(--cds-gap-md)">
+      <div class="card"><h3>야간 시간대별 판매</h3>
+        <div class="tw"><table data-source="ni_hour"><thead><tr><th data-field="시">시</th><th class="n" data-field="판매">판매</th><th class="n" data-field="비중">비중 %</th><th class="n" data-field="팀일당">팀·일당</th></tr></thead><tbody data-draw="tbl" data-limit="0" data-cols="시,판매,비중,팀일당" data-fmts=",,.1f,.2f"></tbody></table></div></div>
+      <div class="card"><h3>판매 구성 비중 (야간 vs 주간, %)</h3>
+        <div class="tw"><table data-source="ni_share"><thead><tr><th data-field="구분">구분</th><th data-field="항목">항목</th><th class="n" data-field="야간">야간 판매</th><th class="n" data-field="야간비중">야간 %</th><th class="n" data-field="주간비중">주간 %</th></tr></thead><tbody data-draw="tbl" data-limit="0" data-cols="구분,항목,야간,야간비중,주간비중" data-fmts=",,,.1f,.1f"></tbody></table></div></div>
+    </div>
+    <div class="grid2" style="margin-top:var(--cds-gap-md)">
+      <div class="card"><h3>야간 팀별 (판매 순)</h3>
+        <div class="tw"><table data-source="ni_team"><thead><tr><th class="n" data-field="팀번호">팀</th><th class="n" data-field="판매일">판매 발생일</th><th class="n" data-field="판매">판매</th><th class="n" data-field="팀일당">팀·일당</th><th class="n" data-field="최대">하루 최대</th></tr></thead><tbody data-draw="tbl" data-cols="팀번호,판매일,판매,팀일당,최대" data-fmts=",,,.2f,"></tbody></table></div></div>
+      <div class="card"><h3>야간 판매 상위 점포</h3>
+        <div class="tw"><table data-source="ni_store"><thead><tr><th data-field="점포">점포</th><th data-field="브랜드">브랜드</th><th data-field="구분">구분</th><th class="n" data-field="판매">판매</th></tr></thead><tbody data-draw="tbl" data-cols="점포,브랜드,구분,판매" data-fmts=",,,"></tbody></table></div></div>
+    </div>
+    <div class="card" style="margin-top:var(--cds-gap-md)"><h3>팀·일 판매 분포 (판매 발생 팀·일, %)</h3>
+      <div class="tw"><table data-source="ni_dist"><thead><tr><th data-field="판매">하루 판매</th><th class="n" data-field="야간">야간</th><th class="n" data-field="주간">주간</th></tr></thead><tbody data-draw="tbl" data-limit="0" data-cols="판매,야간,주간" data-fmts=",.1f,.1f"></tbody></table></div></div>
+
     <h2 style="margin-top:var(--cds-gap-xl)" id="so-h2">1인 근무 vs 2인 근무</h2>
     <p class="note" style="margin-bottom:var(--cds-gap-md)" id="so-note">보고용 리포트의 스케줄 탭("1인 근무" 표시)과 판매 데이터 탭만으로 만든 비교입니다. 위 필터와 무관하게 <span id="so-month">—</span> 자료를 보여 줍니다(월 필터로 달만 고를 수 있음). <span id="so-range"></span></p>
     <h3>핵심 비교 (<span id="so-win">—</span>, 1인 팀 vs 같은 인력사 2인 팀)</h3>
@@ -410,6 +442,6 @@
 </div>
 
 <script src="dash.js?v=3"></script>
-<script src="app.js?v=29"></script>
+<script src="app.js?v=30"></script>
 </body>
 </html>
