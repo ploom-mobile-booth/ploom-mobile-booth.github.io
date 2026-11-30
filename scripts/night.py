@@ -9,6 +9,29 @@ warnings.filterwarnings("ignore")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "docs", "data", "night.json")
 BASE = r"C:\Users\VRID\OneDrive\Desktop\2026 Ploom Project\D2C\데일리 리포트\보고용"
+PLAN = r"C:\Users\VRID\OneDrive\Desktop\2026 Ploom Project\D2C\야간 에이전트"   # "… Night Visit Plan_MMDD.xlsx" 의 야간 세일즈 스케줄 탭 (시간 = NIGHT 행만)
+def night_plan(month):
+    """달(YYYY-MM)의 야간 배정 팀·일 (일자, 팀번호, 지점, 신규, 일인). 파일이 없으면 None."""
+    fs = [f for f in glob.glob(os.path.join(PLAN, "*Night Visit Plan*.xlsx")) if not os.path.basename(f).startswith("~$")]
+    rows = []
+    for f in fs:
+        try:
+            for sh in pd.ExcelFile(f).sheet_names:
+                if "스케줄" not in sh: continue
+                sc = pd.read_excel(f, sheet_name=sh, header=0); sc.columns = [str(c).strip() for c in sc.columns]
+                if "시간" not in sc.columns or "날짜" not in sc.columns: continue
+                sc = sc[sc["시간"].astype(str).str.upper().str.contains("NIGHT")].copy()
+                sc["일자"] = sc["날짜"].map(kd); sc["팀번호"] = sc["팀"].map(tnum)
+                sc = sc[sc.일자.notna() & sc.팀번호.notna() & (sc.일자.str[:7] == month)]
+                if not len(sc): continue
+                sc["지점"] = sc["지점"].astype(str).str.strip().str.title() if "지점" in sc.columns else None
+                sc["신규"] = sc["구분"] if "구분" in sc.columns else None
+                sc["일인"] = sc["비고"].astype(str).str.contains("1인") if "비고" in sc.columns else False
+                rows.append(sc[["일자", "팀번호", "지점", "신규", "일인"]].drop_duplicates(["일자", "팀번호"]))
+        except Exception as e:
+            print("  night plan 건너뜀", os.path.basename(f), e)
+    if not rows: return None
+    pl = pd.concat(rows).drop_duplicates(["일자", "팀번호"]); pl["팀번호"] = pl.팀번호.astype(int); return pl
 def kd(v):
     if isinstance(v, pd.Timestamp): return v.strftime("%Y-%m-%d")
     m = re.match(r"(\d{4})[.\-/]\s*(\d{1,2})[.\-/]\s*(\d{1,2})", str(v)); return f"{m.group(1)}-{int(m.group(2)):02d}-{int(m.group(3)):02d}" if m else None
@@ -66,6 +89,25 @@ def one_month(f):
                 "MPOS비중": r(df.MPOS.mean() * 100, 1), "회원가입율": r(df.회원.sum() / max(df.회원응답.sum(), 1) * 100, 1), "카카오율": r(df.카카오.sum() / max(df.카카오응답.sum(), 1) * 100, 1), "기재비율": r(df.회원응답.mean() * 100, 1),
                 "복수구매": r(df.복수.mean() * 100, 1), "기프트": r(df.기프트.sum() / max(df.수량.sum(), 1)), "패널": r(df.패널.sum() / max(df.수량.sum(), 1)), "흡연구역비중": r(df.흡연구역.mean() * 100, 1)}
     out = {"월": start[:7], "파일": os.path.basename(f), "시작": start, "끝": end, "야간": summ(N, tn), "주간": summ(D, tdd), "야간비중": r(N.수량.sum() / max(sa[(sa.일자 >= start) & (sa.일자 <= end)].수량.sum(), 1) * 100, 1)}
+    pl = night_plan(start[:7])
+    if pl is not None:
+        pl = pl[(pl.일자 >= start) & (pl.일자 <= end)]
+        td0 = pl.merge(tn[["일자", "팀번호", "판매"]], on=["일자", "팀번호"], how="left"); td0["판매"] = td0.판매.fillna(0)
+        unplanned = tn.merge(pl[["일자", "팀번호"]], on=["일자", "팀번호"], how="left", indicator=True); unplanned = unplanned[unplanned._merge == "left_only"]
+        out["배정"] = {"팀일": int(len(pl)), "팀수": int(pl.팀번호.nunique()), "하루팀수": r(len(pl) / max(pl.일자.nunique(), 1), 1), "판매발생": int((td0.판매 > 0).sum()), "판매발생비율": r((td0.판매 > 0).mean() * 100, 1),
+                     "배정당판매": r(td0.판매.mean()), "배정인당": r(td0.판매.mean() / 2), "일인팀일": int(pl.일인.sum()), "배정표밖판매팀일": int(len(unplanned)), "배정표밖판매": int(unplanned.판매.sum())}
+        def seg(key, label):
+            o = []
+            for k, g in td0.groupby(key):
+                o.append({label: str(k), "배정": int(len(g)), "판매발생": int((g.판매 > 0).sum()), "판매발생비율": r((g.판매 > 0).mean() * 100, 1), "판매": int(g.판매.sum()), "배정당판매": r(g.판매.mean())})
+            return o
+        out["배정지점별"] = seg("지점", "지점"); out["배정신규기존"] = seg("신규", "구분")
+        bd = td0.groupby("일자").agg(배정=("판매", "size"), 판매발생=("판매", lambda x: int((x > 0).sum()))).reset_index(); out["배정일별"] = {rr.일자: {"배정": int(rr.배정), "판매발생": int(rr.판매발생)} for rr in bd.itertuples()}
+        tb = td0.groupby("팀번호").agg(배정일=("판매", "size"), 판매발생일=("판매", lambda x: int((x > 0).sum())), 판매=("판매", "sum"), 배정당=("판매", "mean"), 최대=("판매", "max"), 지점=("지점", "first")).round(2).reset_index().sort_values("판매", ascending=False)
+        tb["팀번호"] = tb.팀번호.astype(int); out["배정팀별"] = recs(tb)
+        # 분포(배정 기준, 0 포함)
+        dn0 = (pd.cut(td0.판매, bins=[-1, 0, 1, 2, 3, 4, 5, 7, 9, 999], labels=["0", "1", "2", "3", "4", "5", "6~7", "8~9", "10+"]).value_counts(normalize=True).sort_index() * 100).round(1)
+        out["배정분포"] = [{"판매": k, "야간": r(dn0.get(k, 0), 1)} for k in ["0", "1", "2", "3", "4", "5", "6~7", "8~9", "10+"]]
     # 일별: 야간 판매·팀 수·팀당, 주간 판매
     nd = N.groupby("일자").agg(야간판매=("수량", "sum"), 야간건수=("수량", "size")).join(tn.groupby("일자").size().rename("야간팀")).join(D.groupby("일자").수량.sum().rename("주간판매")).fillna(0)
     nd["야간팀당"] = (nd.야간판매 / nd.야간팀.replace(0, np.nan)).round(2); nd["야간비중"] = (nd.야간판매 / (nd.야간판매 + nd.주간판매) * 100).round(1)

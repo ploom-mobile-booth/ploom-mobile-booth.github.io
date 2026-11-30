@@ -422,15 +422,18 @@
     $('ni-k3').textContent = f2(N.시간당판매); $('ni-k3b').textContent = f2(Dd.시간당판매); $('ni-k3c').textContent = f1(N.활동시간); $('ni-k3d').textContent = f1(Dd.활동시간);
     $('ni-k4').textContent = f1(N.회원가입율); $('ni-k4b').textContent = f1(Dd.회원가입율); $('ni-k4c').textContent = f1(N.카카오율); $('ni-k4d').textContent = f1(Dd.카카오율);
     $('ni-k5').textContent = f1(N.복수구매); $('ni-k5b').textContent = f1(Dd.복수구매); $('ni-k5c').textContent = f2(N.기프트); $('ni-k5d').textContent = f2(Dd.기프트);
-    $('ni-k6').textContent = f1(N.오대이상); $('ni-k6b').textContent = f1(Dd.오대이상); $('ni-k6c').textContent = N.최대; $('ni-k6d').textContent = Dd.최대;
+    const P = m.배정; $('ni-k6').textContent = P ? f1(P.판매발생비율) : '—'; $('ni-k6b').textContent = P ? fi(P.팀일) : '—'; $('ni-k6c').textContent = P ? f1(P.하루팀수) : '—'; $('ni-k6d').textContent = P ? f2(P.배정당판매) : '—';
     const rows = [['판매 합계 (대)', '판매', fi], ['판매 건수', '건수', fi], ['매출 (원)', '매출', fi], ['운영 일수', '일수', fi], ['판매 발생 팀·일', '판매발생팀일', fi], ['하루 판매 팀 수', '하루팀수', f1],
       ['팀·일당 판매', '팀일당판매', f2], ['인당 판매 (2인 기준)', '인당판매', f2], ['활동 시간 (시간)', '활동시간', f1], ['시간당 판매 (팀)', '시간당판매', f2], ['활동 시작', '활동시작', h], ['활동 종료', '활동종료', h], ['첫 판매', '첫판매', h], ['마지막 판매', '마지막판매', h],
       ['중앙값', '중앙값', f1], ['5대 이상 팀·일 %', '오대이상', f1], ['하루 최대 (대)', '최대', String], ['MPOS 현장 결제 비중 %', 'MPOS비중', f1], ['회원가입 완료 % (기재 건)', '회원가입율', f1], ['카카오 친구추가 % (기재 건)', '카카오율', f1], ['회원가입 항목 기재 비율 %', '기재비율', f1],
       ['복수 구매 건 비율 %', '복수구매', f1], ['기프트카드 / 판매 1대', '기프트', f2], ['프런트 패널 / 판매 1대', '패널', f2], ['흡연구역 판매 비중 %', '흡연구역비중', f1]];
-    dash.set('ni_main', rows.map(([k, f, fmt]) => ({ 지표: k, 야간: N[f] == null ? '—' : fmt(N[f]), 주간: Dd[f] == null ? '—' : fmt(Dd[f]) })));
-    dash.set('ni_day', (m.일별 || []).slice().reverse()); dash.set('ni_hour', m.시간대별 || []);
+    const main = rows.map(([k, f, fmt]) => ({ 지표: k, 야간: N[f] == null ? '—' : fmt(N[f]), 주간: Dd[f] == null ? '—' : fmt(Dd[f]) }));
+    if (P) main.splice(5, 0, { 지표: '배정 팀·일 (계획표)', 야간: fi(P.팀일), 주간: '—' }, { 지표: '배정 중 판매 발생 %', 야간: f1(P.판매발생비율), 주간: '—' }, { 지표: '배정 팀·일당 판매', 야간: f2(P.배정당판매), 주간: '—' }, { 지표: '배정 인당 판매 (2인 기준)', 야간: f2(P.배정인당), 주간: '—' });
+    dash.set('ni_main', main);
+    const bd = m.배정일별 || {}; dash.set('ni_day', (m.일별 || []).map(r => ({ ...r, 배정: bd[r.일자] ? bd[r.일자].배정 : null, 배정당: bd[r.일자] && bd[r.일자].배정 ? r.야간판매 / bd[r.일자].배정 : null })).reverse()); dash.set('ni_hour', m.시간대별 || []);
+    const pl = []; (m.배정지점별 || []).forEach(r => pl.push({ 구분: '지점', 항목: r.지점, ...r })); (m.배정신규기존 || []).forEach(r => pl.push({ 구분: '시작점포', 항목: r.구분 + ' 점포', ...r })); dash.set('ni_plan', pl);
     const sh = []; (m.점포유형 || []).forEach(r => sh.push({ 구분: '점포 유형', 항목: r.구분, 야간: r.야간, 야간비중: r.야간비중, 주간비중: r.주간비중 })); (m.브랜드 || []).forEach(r => sh.push({ 구분: '브랜드', 항목: r.브랜드, 야간: r.야간, 야간비중: r.야간비중, 주간비중: r.주간비중 })); (m.색상 || []).forEach(r => sh.push({ 구분: '색상', 항목: r.색상, 야간: r.야간, 야간비중: r.야간비중, 주간비중: r.주간비중 }));
-    dash.set('ni_share', sh); dash.set('ni_team', m.팀별 || []); dash.set('ni_store', m.점포상위 || []); dash.set('ni_dist', m.분포 || []);
+    dash.set('ni_share', sh); dash.set('ni_team', m.배정팀별 || m.팀별 || []); dash.set('ni_store', m.점포상위 || []); const bds = {}; (m.배정분포 || []).forEach(r => bds[r.판매] = r.야간); dash.set('ni_dist', (m.분포 || []).map(r => ({ ...r, 배정: bds[r.판매] })));
   }
   function showPanel() {
     const id = (location.hash || '#overview').slice(1);
