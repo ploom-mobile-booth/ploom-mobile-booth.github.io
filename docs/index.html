@@ -165,7 +165,17 @@
 
   <!-- 활동 퍼널 -->
   <div class="panel" id="p-funnel" hidden>
-    <p class="note" style="margin-bottom:var(--cds-gap-md)">RRP Activation Data 시트의 Ploom Agent 행(월별 접촉·1:1 응대·판매·가입)과 내부 활동 기록 요약입니다. 연도·월 필터를 따르고 브랜드·구분 필터는 적용되지 않습니다. Activation 자료는 다음 달 초에 받으므로, 고른 달의 자료가 아직 없으면 자료가 있는 가장 최근 달을 보여 줍니다. 응대 1건당 걸린 시간은 어느 자료에도 없어 넣지 못했습니다.</p>
+    <p class="note" style="margin-bottom:var(--cds-gap-md)">위 줄은 보고용 리포트의 데일리 리포트 탭(방문자·판매·회원가입·카카오·개인정보·복수구매) 기준이고 연도·월 필터를 따릅니다. 아래 접촉·1:1 응대·응대율은 RRP Activation Data 시트에서만 와서, 다음 달 초에 받기 전까지는 자료가 있는 가장 최근 달을 보여 줍니다. 브랜드·구분 필터는 이 메뉴에 적용되지 않습니다. 응대 1건당 걸린 시간은 어느 자료에도 없어 넣지 못했습니다.</p>
+    <h3 style="margin-bottom:var(--cds-gap-sm)">보고용 리포트 기준 (<span id="fr-title">—</span>)</h3>
+    <div class="kpis" style="margin-bottom:var(--cds-gap-md)">
+      <div class="kpi"><div class="k">방문자</div><div class="v"><span data-draw="num" data-source="fr" data-field="방문자" data-row="0">—</span><span class="u">명</span></div><div class="s">데일리 리포트 탭 Visitor Count 합</div><div class="ic b"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.5"/><path d="M14.5 20a4.5 4.5 0 0 1 7 0"/></svg></div></div>
+      <div class="kpi"><div class="k">판매</div><div class="v"><span data-draw="num" data-source="fr" data-field="판매" data-row="0">—</span><span class="u">대</span></div><div class="s">방문자 대비 <span data-draw="num" data-source="fr" data-field="전환율" data-row="0" data-fmt=".2f">—</span>%</div><div class="ic o"><svg viewBox="0 0 24 24"><path d="M4 17l5-6 4 4 7-8"/><path d="M16 7h4v4"/></svg></div></div>
+      <div class="kpi"><div class="k">회원가입</div><div class="v"><span data-draw="num" data-source="fr" data-field="회원가입" data-row="0">—</span><span class="u">건</span></div><div class="s">판매 대비 <span data-draw="num" data-source="fr" data-field="회원가입률" data-row="0" data-fmt=".1f">—</span>%</div><div class="ic g"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></div></div>
+      <div class="kpi"><div class="k">카카오 채널 추가</div><div class="v"><span data-draw="num" data-source="fr" data-field="카카오" data-row="0">—</span><span class="u">건</span></div><div class="s">판매 대비 <span data-draw="num" data-source="fr" data-field="카카오율" data-row="0" data-fmt=".1f">—</span>%</div><div class="ic p"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg></div></div>
+      <div class="kpi"><div class="k">개인정보 수취</div><div class="v"><span data-draw="num" data-source="fr" data-field="개인정보" data-row="0">—</span><span class="u">건</span></div><div class="s">판매 대비 <span data-draw="num" data-source="fr" data-field="개인정보율" data-row="0" data-fmt=".1f">—</span>%</div><div class="ic b"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5"/></svg></div></div>
+      <div class="kpi"><div class="k">복수 구매 고객</div><div class="v"><span data-draw="num" data-source="fr" data-field="복수구매" data-row="0">—</span><span class="u">명</span></div><div class="s">기프트카드 <span data-draw="num" data-source="fr" data-field="기프트카드" data-row="0">—</span>장 · 영업일 <span data-draw="num" data-source="fr" data-field="일수" data-row="0">—</span>일</div><div class="ic o"><svg viewBox="0 0 24 24"><path d="M6 7h12l1 13H5z"/><path d="M9 7V5a3 3 0 0 1 6 0v2"/></svg></div></div>
+    </div>
+    <h3 style="margin-bottom:var(--cds-gap-sm)">RRP Activation Data 기준 (접촉·1:1 응대)</h3>
     <div class="hero"><div class="hero-top"><b id="fn-title">Agent Activity Funnel</b><span id="fn-sub"></span></div>
       <div class="hero-stats">
         <div><div class="k">접촉 (소비자)</div><div class="v"><span data-draw="num" data-source="f_kpi" data-field="접촉" data-row="0">—</span><span class="u">명</span></div></div>
@@ -446,6 +456,6 @@
 </div>
 
 <script src="dash.js?v=3"></script>
-<script src="app.js?v=32"></script>
+<script src="app.js?v=33"></script>
 </body>
 </html>

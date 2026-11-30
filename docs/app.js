@@ -91,6 +91,10 @@
   function apply() {
     const S = D.sales.filter(r => matchYM(r) && matchBK(r)), ST = D.stores.filter(r => matchYM(r) && matchBK(r)), DY = D.daily.filter(matchYM);
     const o = summary(S, ST, DY); dash.set('ov', [o]);
+    { const dsum = k => DY.some(r => r[k] != null) ? sum(DY, r => r[k]) : null, dbase = k => sum(DY.filter(r => r[k] != null), r => r.판매);   // 비율의 분모는 그 항목이 기록된 날의 판매만
+      const 판매 = sum(DY, r => r.판매), 방문자 = sum(DY, r => r.방문자), 회원 = dsum('회원가입'), 카카오 = dsum('카카오'), 개인 = dsum('개인정보'), 복수 = dsum('복수구매'), 기프트 = dsum('기프트카드');
+      dash.set('fr', [{ 방문자, 판매, 전환율: pct(판매, 방문자), 회원가입: 회원, 회원가입률: 회원 != null ? pct(회원, dbase('회원가입')) : null, 카카오, 카카오율: 카카오 != null ? pct(카카오, dbase('카카오')) : null, 개인정보: 개인, 개인정보율: 개인 != null ? pct(개인, dbase('개인정보')) : null, 복수구매: 복수, 기프트카드: 기프트, 일수: DY.length }]);
+      const ft = $('fr-title'); if (ft) ft.textContent = (F.month ? mlabel(F.month) : F.year + '년 누적') + (DY.length ? ' ' + DY.map(r => r.일자).sort()[0].slice(5).replace('-', '/') + '~' + DY.map(r => r.일자).sort().pop().slice(5).replace('-', '/') : ''); }
     document.querySelectorAll('.card.nofilter').forEach(c => c.classList.remove('nofilter'));
     // 머리말
     const ym = F.month ? mlabel(F.month) : (F.year + '년 누적'); $('ov-title').textContent = ym;
