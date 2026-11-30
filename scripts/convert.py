@@ -91,17 +91,18 @@ def color(v):
     t = re.sub(r"\s+", "", s(v))
     if not t or t == "-": return None
     return {"네이비블루": "네이비 블루", "슬레이트그레이": "슬레이트 그레이", "오라이토레드": "오라이토 레드", "아쿠아헤일로": "아쿠아 헤일로", "루나실버": "루나 실버", "제트블랙": "제트 블랙"}.get(t, t)
-PANEL_COLORS = ["블랙", "블랙 (프리미엄)", "블루", "블루 (프리미엄)", "실버", "실버 (프리미엄)", "라벤더", "오키드", "아마존 그린", "일렉트릭 민트", "글레이셔 화이트", "글레이셔 화이트 (패턴)"]
+PANEL_COLORS = ["제트 블랙", "프리미엄 제트블랙", "네이비 블루", "프리미엄 네이비블루", "루나 실버", "프리미엄 루나 실버", "라벤더", "다크 오키드", "아마존 그린", "일레트릭 민트", "글로셔 화이트", "글로셔 화이트 패턴"]
 def pcolor(v):
-    """판매 데이터의 프런트 패널 색상 표기를 inventory.py PANEL_IN 의 이름으로 맞춘다 (프리미엄 제트블랙 → 블랙 (프리미엄) 등)"""
+    """판매 데이터의 프런트 패널 색상 표기를 공식 마감표(inventory.py PANEL_IN)의 이름으로 맞춘다 (블랙/제트 블랙 → 제트 블랙, 프리미엄 블랙 → 프리미엄 제트블랙 등)"""
     t = re.sub(r"\s+", "", s(v))
     if not t or t == "-": return None
     prem = "프리미엄" in t; pat = "패턴" in t
-    base = ("블랙" if "블랙" in t else "블루" if "블루" in t else "실버" if "실버" in t else "라벤더" if "라벤더" in t else "오키드" if "오키드" in t
-            else "아마존 그린" if "그린" in t else "일렉트릭 민트" if "민트" in t else "글레이셔 화이트" if "화이트" in t else None)
+    base = ("제트 블랙" if "블랙" in t else "네이비 블루" if "블루" in t else "루나 실버" if "실버" in t else "라벤더" if "라벤더" in t else "다크 오키드" if "오키드" in t
+            else "아마존 그린" if "그린" in t else "일레트릭 민트" if "민트" in t else "글로셔 화이트" if "화이트" in t else None)
     if base is None: return s(v)
-    if pat and base == "글레이셔 화이트": return "글레이셔 화이트 (패턴)"
-    return base + (" (프리미엄)" if prem and base in ("블랙", "블루", "실버") else "")
+    if pat and base == "글로셔 화이트": return "글로셔 화이트 패턴"
+    if prem: return {"제트 블랙": "프리미엄 제트블랙", "네이비 블루": "프리미엄 네이비블루", "루나 실버": "프리미엄 루나 실버"}.get(base, base)
+    return base
 def panel_of(qty, colors):
     """(총 지급 수량, "색상:수량|색상:수량"). 한 줄에 여러 색상이면 'A / B' 와 '1 / 1' 로 적혀 있다."""
     qs = [q.strip() for q in s(qty).split("/")] if s(qty) and s(qty) != "-" else []
