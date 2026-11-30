@@ -2,7 +2,7 @@
 """1인 근무팀 vs 2인 근무팀 비교 → docs/data/solo.json
 출처: 보고용 데일리 리포트만 (11월 스케줄 탭의 "1인 근무" 표시 + 판매 데이터 탭). 내부 자료는 쓰지 않는다.
 달 폴더마다 _MMDD 가 가장 큰 파일을 읽고, 스케줄 탭에 "1인 근무" 표시가 있는 달만 집계한다. convert.py 가 끝에서 함께 실행한다.
-이름(영업사원·에이전트)은 옮기지 않는다. 인력사는 팀 번호 범위로만 표시한다 (후킷 1~30, 토마스 31~68, 비욘드 69~106).
+이름(영업사원·에이전트)과 인력사는 옮기지 않는다 (광고주용). 비교는 1인 팀 vs 2인 팀 전체.
 """
 import os, re, glob, json, warnings
 import numpy as np, pandas as pd
@@ -34,7 +34,7 @@ def one_month(f):
     sc["일자"] = sc["날짜"].map(kd); sc["팀번호"] = sc["팀"].map(tnum); sc["1인"] = sc["비고"].astype(str).str.contains("1인")
     sc = sc[sc.일자.notna() & sc.팀번호.notna()]
     sd = sc.groupby(["일자", "팀번호"]).agg(일인=("1인", "max"), 지점=("지점", "first"), 신규=("구분", "first")).reset_index()
-    sd["유형"] = sd.일인.map({True: "1인", False: "2인"}); sd["인력사"] = sd.팀번호.map(agency); sd["인원"] = sd.유형.map({"1인": 1, "2인": 2})
+    sd["유형"] = sd.일인.map({True: "1인", False: "2인"}); sd["인원"] = sd.유형.map({"1인": 1, "2인": 2})
     sa = pd.read_excel(f, sheet_name="판매 데이터", header=0); sa.columns = [str(c).strip() for c in sa.columns]
     col = lambda *names: next((c for c in sa.columns if any(re.search(p, c) for p in names)), None)
     C = dict(date=col(r"^Date$", r"^날짜$"), team=col(r"Team ID", r"^팀"), shift=col(r"주간/야간", r"운영 구분"), time=col(r"Sales Time", r"판매 시간"), stype=col(r"Store Type", r"점포 구분"),
@@ -77,12 +77,10 @@ def one_month(f):
                 "MPOS비중": r(gr.MPOS.sum() / max(gr.건수.sum(), 1) * 100, 1), "회원가입율": r(gr.회원.sum() / max(gr.회원응답.sum(), 1) * 100, 1), "카카오율": r(gr.카카오.sum() / max(gr.카카오응답.sum(), 1) * 100, 1),
                 "기재비율": r(gr.회원응답.sum() / max(gr.건수.sum(), 1) * 100, 1), "복수구매": r(gr.복수.sum() / max(gr.건수.sum(), 1) * 100, 1), "기프트": r(gr.기프트.sum() / max(gr.판매.sum(), 1)), "패널": r(gr.패널.sum() / max(gr.판매.sum(), 1)),
                 "흡연구역비중": r(gr.흡연구역판매.sum() / max(gr.건수.sum(), 1) * 100, 1), "활동시작": r(s.활동시작.mean()), "활동종료": r(s.활동종료.mean()), "활동시간": r(s.활동시간.mean()), "첫판매": r(s.첫판매시.mean()), "마지막판매": r(s.마지막판매시.mean())}
-    cmp = d[d.인력사.isin(sorted(set(d[d.유형 == "1인"].인력사)))]   # 1인 팀이 있는 인력사만
     out = {"월": month, "파일": os.path.basename(f), "비교시작": win, "비교끝": d.일자.max() if len(d) else None, "팀없는날": noteam_days,
            "배정": {k: int(v) for k, v in d0.groupby("유형").size().items()}, "일수": int(d0.일자.nunique()), "비교일수": int(d.일자.nunique()),
-           "일인팀수": int(d0[d0.유형 == "1인"].팀번호.nunique()), "일인인력사": sorted(set(d[d.유형 == "1인"].인력사)),
-           "전체": [summ(gr) for _, gr in d.groupby("유형")], "같은인력사": [summ(gr) for _, gr in cmp.groupby("유형")],
-           "인력사별": [dict(인력사=a, **summ(gr)) for (a, _), gr in d.groupby(["인력사", "유형"])]}
+           "일인팀수": int(d0[d0.유형 == "1인"].팀번호.nunique()),
+           "전체": [summ(gr) for _, gr in d.groupby("유형")]}
     bins = [-1, 0, 1, 2, 3, 4, 5, 7, 9, 999]; labels = ["0", "1", "2", "3", "4", "5", "6~7", "8~9", "10+"]
     dist = d.groupby("유형").apply(lambda gr: pd.cut(gr.판매, bins=bins, labels=labels).value_counts(normalize=True).sort_index() * 100).T.round(1)
     out["분포"] = [{"판매": str(i), **{c: r(v, 1) for c, v in row.items()}} for i, row in dist.iterrows()]
@@ -103,9 +101,9 @@ def one_month(f):
         x = sday.groupby(["유형", key]).수량.sum().unstack(0).fillna(0); x = (x / x.sum() * 100).round(1)
         return [{label: str(i), "일인": r(row.get("1인", 0), 1), "이인": r(row.get("2인", 0), 1)} for i, row in x.iterrows()]
     out["점포유형"] = shares(C["stype"], "구분"); out["브랜드"] = shares(C["chain"], "브랜드"); out["색상"] = shares(C["color"], "색상")
-    tr = d.groupby(["인력사", "팀번호", "유형"]).agg(배정=("판매", "size"), 판매발생=("판매", lambda x: int((x > 0).sum())), 평균=("판매", "mean"), 인당=("인당판매", "mean")).round(2).reset_index().sort_values("인당", ascending=False).reset_index(drop=True)
+    tr = d.groupby(["팀번호", "유형"]).agg(배정=("판매", "size"), 판매발생=("판매", lambda x: int((x > 0).sum())), 평균=("판매", "mean"), 인당=("인당판매", "mean")).round(2).reset_index().sort_values("인당", ascending=False).reset_index(drop=True)
     tr["순위"] = tr.index + 1; tr["팀번호"] = tr.팀번호.astype(int); out["팀순위"] = recs(tr)
-    a = d[d.유형 == "1인"].판매.values; b = cmp[cmp.유형 == "2인"].판매.values
+    a = d[d.유형 == "1인"].판매.values; b = d[d.유형 == "2인"].판매.values
     if len(a) and len(b):
         rng = np.random.default_rng(0)
         diffs = [rng.choice(a, len(a)).mean() - rng.choice(b, len(b)).mean() for _ in range(3000)]; pdf = [rng.choice(a, len(a)).mean() - rng.choice(b, len(b)).mean() / 2 for _ in range(3000)]

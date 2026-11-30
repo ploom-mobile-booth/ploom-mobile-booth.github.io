@@ -393,8 +393,8 @@
     const md = s => s ? s.slice(5).replace('-', '/') : '';
     const h = v => v == null ? '—' : (Math.floor(v) + '시 ' + String(Math.round((v % 1) * 60)).padStart(2, '0') + '분');
     $('so-month').textContent = mlabel(m.월); $('so-win').textContent = md(m.비교시작) + '~' + md(m.비교끝);
-    $('so-range').textContent = '판매 데이터 탭에 팀 번호가 있는 ' + md(m.비교시작) + '~' + md(m.비교끝) + ' (' + m.비교일수 + '일)만 비교하고, ' + (m.팀없는날.length ? '팀 번호가 없는 ' + md(m.팀없는날[0]) + '~' + md(m.팀없는날[m.팀없는날.length - 1]) + '은 뺐습니다. ' : '') + '야간 제외. 1인 팀은 ' + m.일인인력사.join('·') + ' 소속 ' + m.일인팀수 + '개 팀입니다.';
-    const one = m.같은인력사.find(x => x.유형 === '1인') || {}, two = m.같은인력사.find(x => x.유형 === '2인') || {}, twoAll = m.전체.find(x => x.유형 === '2인') || {};
+    $('so-range').textContent = '판매 데이터 탭에 팀 번호가 있는 ' + md(m.비교시작) + '~' + md(m.비교끝) + ' (' + m.비교일수 + '일)만 비교하고, ' + (m.팀없는날.length ? '팀 번호가 없는 ' + md(m.팀없는날[0]) + '~' + md(m.팀없는날[m.팀없는날.length - 1]) + '은 뺐습니다. ' : '') + '야간 제외. 1인 팀은 ' + m.일인팀수 + '개 팀입니다.';
+    const one = m.전체.find(x => x.유형 === '1인') || {}, two = m.전체.find(x => x.유형 === '2인') || {};
     const f2 = v => v == null ? '—' : d3.format('.2f')(v), f1 = v => v == null ? '—' : d3.format('.1f')(v);
     $('so-k1').textContent = f2(one.배정당판매); $('so-k1b').textContent = f2(two.배정당판매); $('so-k1c').textContent = two.배정당판매 ? Math.round(one.배정당판매 / two.배정당판매 * 100) : '—';
     $('so-k2').textContent = f2(one.인당배정); $('so-k2b').textContent = f2(two.인당배정); $('so-k2c').textContent = two.인당배정 ? Math.round((one.인당배정 / two.인당배정 - 1) * 100) : '—';
@@ -407,9 +407,9 @@
       ['3대 이상 비율 % (판매 발생)', '삼대이상', f1], ['5대 이상 비율 % (판매 발생)', '오대이상', f1], ['하루 최대 (대)', '최대', v => String(v)], ['MPOS 현장 결제 비중 %', 'MPOS비중', f1], ['회원가입 완료 % (기재 건)', '회원가입율', f1], ['카카오 친구추가 % (기재 건)', '카카오율', f1],
       ['회원가입 항목 기재 비율 %', '기재비율', f1], ['복수 구매 건 비율 %', '복수구매', f1], ['기프트카드 / 판매 1대', '기프트', f2], ['프런트 패널 / 판매 1대', '패널', f2], ['흡연구역 판매 비중 %', '흡연구역비중', f1],
       ['활동 시작 (판매 발생 팀·일)', '활동시작', h], ['활동 종료', '활동종료', h], ['활동 시간 (시간)', '활동시간', f1], ['첫 판매', '첫판매', h], ['마지막 판매', '마지막판매', h]];
-    dash.set('so_main', rows.map(([k, f, fmt]) => ({ 지표: k, '1인': one[f] == null ? '—' : fmt(one[f]), '2인': two[f] == null ? '—' : fmt(two[f]), '2인전체': twoAll[f] == null ? '—' : fmt(twoAll[f]) })));
+    dash.set('so_main', rows.map(([k, f, fmt]) => ({ 지표: k, '1인': one[f] == null ? '—' : fmt(one[f]), '2인': two[f] == null ? '—' : fmt(two[f]) })));
     dash.set('so_calc', m.인력환산 || []); dash.set('so_ci', m.신뢰구간 || []);
-    dash.set('so_agency', m.인력사별 || []); dash.set('so_dist', m.분포 || []);
+    dash.set('so_dist', m.분포 || []);
     dash.set('so_week', (m.주차별 || []).map(r => ({ 주차: r.주차 + '주', '1인배정': r['1인배정'], '1인평균': r['1인평균'], '2인배정': r['2인배정'], '2인평균': r['2인평균'], 비율: r['2인평균'] ? r['1인평균'] / r['2인평균'] * 100 : null })));
     dash.set('so_day', (m.일별 || []).filter(r => r.일자 >= m.비교시작).map(r => ({ 일자: r.일자, '1인배정': r['1인배정'], '1인판매': r['1인판매'], '1인평균': r['1인평균'], '2인배정': r['2인배정'], '2인판매': r['2인판매'], '2인평균': r['2인평균'] })).reverse());
     const seg = []; (m.요일별 || []).forEach(r => seg.push({ 구분: '요일', 항목: r.요일, ...r })); (m.지점별 || []).forEach(r => seg.push({ 구분: '지점', 항목: r.지점, ...r })); (m.신규기존 || []).forEach(r => seg.push({ 구분: '시작점포', 항목: r.구분 + ' 점포', ...r }));
