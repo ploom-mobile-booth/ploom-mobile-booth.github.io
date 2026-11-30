@@ -181,12 +181,17 @@
   // ---------- 활동 퍼널 (Activation 시트) · 운영 모습 (내부 활동 요약) ----------
   function funnel() {
     const inYM = r => (!F.year || r.월.slice(0, 4) === F.year) && (!F.month || r.월 === F.month);
-    const Fm = D.funnel.filter(inYM);
+    let Fm = D.funnel.filter(inYM), fallback = '';
+    if (!Fm.length && D.funnel.length) {   // 고른 달의 Activation 자료가 아직 없으면 자료가 있는 가장 최근 달을 보여 준다
+      const months = D.funnel.map(r => r.월).sort(); const want = F.month || (F.year ? F.year + '-12' : months[months.length - 1]);
+      const last = months.filter(m => m <= want).pop() || months[months.length - 1];
+      Fm = D.funnel.filter(r => r.월 === last); fallback = (F.month ? mlabel(F.month) : F.year + '년') + ' RRP Activation 자료는 아직 없어 ' + parseInt(last.slice(5, 7)) + '월 자료를 보여 줍니다 · ';
+    }
     const agg = g => { const o = { 접촉: sum(g, r => r.접촉), 응대: sum(g, r => r.응대), 판매: sum(g, r => r.판매), 시용: sum(g, r => r.시용), 웹가입: sum(g, r => r.웹가입), 카카오: sum(g, r => r.카카오), 운영일: sum(g, r => r.운영일), 근무시간: sum(g, r => r.근무시간), 프로모터: g.length ? r1(sum(g, r => r.프로모터) / g.length) : null };
       o.응대율 = pct(o.응대, o.접촉); o.응대구매율 = pct(o.판매, o.응대); o.접촉구매율 = o.접촉 ? r2(o.판매 / o.접촉 * 100) : null; o.웹가입율 = pct(o.웹가입, o.판매); o.카카오율 = pct(o.카카오, o.판매); o.시용율 = pct(o.시용, o.판매); o.일당시간 = o.운영일 ? r1(o.근무시간 / o.운영일) : null; return o; };
     const k = agg(Fm); dash.set('f_kpi', [k]);
     const ym = m => m.slice(0, 4) + '년 ' + parseInt(m.slice(5, 7)) + '월';
-    $('fn-sub').textContent = Fm.length ? ym(Fm[0].월) + ' ~ ' + ym(Fm[Fm.length - 1].월) + ' · RRP Activation Data 기준' : '해당 기간 자료 없음';
+    $('fn-sub').textContent = Fm.length ? fallback + ym(Fm[0].월) + ' ~ ' + ym(Fm[Fm.length - 1].월) + ' · RRP Activation Data 기준' : '해당 기간 자료 없음';
     dash.set('f_funnel', [{ 단계: '접촉 (노출)', 값: k.접촉, 비율: null }, { 단계: '1:1 응대', 값: k.응대, 비율: k.응대율 }, { 단계: '판매', 값: k.판매, 비율: k.응대구매율 }, { 단계: '웹 회원가입', 값: k.웹가입, 비율: k.웹가입율 }, { 단계: '카카오 구독', 값: k.카카오, 비율: k.카카오율 }]);
     const mrows = Fm.map(r => Object.assign({ 월: mlabel(r.월) }, agg([r]))); dash.set('f_month', mrows);
     const rate = [], reg = []; mrows.forEach(m => { rate.push({ 월: m.월, 지표: '응대율 (접촉 대비)', 값: m.응대율 }); rate.push({ 월: m.월, 지표: '구매율 (응대 대비)', 값: m.응대구매율 }); rate.push({ 월: m.월, 지표: '구매율 (접촉 대비)', 값: m.접촉구매율 }); reg.push({ 월: m.월, 지표: '웹 회원가입', 값: m.웹가입율 }); reg.push({ 월: m.월, 지표: '카카오 구독', 값: m.카카오율 }); });
