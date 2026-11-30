@@ -74,7 +74,7 @@ def one_month(f):
     def summ(gr):
         s = gr[gr.판매 > 0]
         op = gr[gr.운영]
-        return {"유형": gr.유형.iloc[0] if len(gr) else None, "배정": int(len(gr)), "운영": int(len(op)), "운영비율": r(len(op) / max(len(gr), 1) * 100, 1), "판매발생": int(len(s)), "판매발생비율": r(len(s) / max(len(op), 1) * 100, 1), "운영당판매": r(op.판매.mean()), "운영인당": r(op.인당판매.mean()), "판매": int(gr.판매.sum()),
+        return {"유형": gr.유형.iloc[0] if len(gr) else None, "배정": int(len(gr)), "운영": int(len(op)), "운영팀수": int(op.팀번호.nunique()), "활동일": int(op.일자.nunique()), "운영비율": r(len(op) / max(len(gr), 1) * 100, 1), "판매발생": int(len(s)), "판매발생비율": r(len(s) / max(len(op), 1) * 100, 1), "운영당판매": r(op.판매.mean()), "운영인당": r(op.인당판매.mean()), "판매": int(gr.판매.sum()),
                 "배정당판매": r(gr.판매.mean()), "발생당판매": r(s.판매.mean()), "인당배정": r(gr.인당판매.mean()), "인당발생": r(s.인당판매.mean()), "중앙값": r(s.판매.median(), 1),
                 "삼대이상": r((s.판매 >= 3).mean() * 100, 1), "오대이상": r((s.판매 >= 5).mean() * 100, 1), "최대": int(gr.판매.max()) if len(gr) else 0,
                 "MPOS비중": r(gr.MPOS.sum() / max(gr.건수.sum(), 1) * 100, 1), "회원가입율": r(gr.회원.sum() / max(gr.회원응답.sum(), 1) * 100, 1), "카카오율": r(gr.카카오.sum() / max(gr.카카오응답.sum(), 1) * 100, 1),

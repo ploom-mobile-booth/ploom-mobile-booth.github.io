@@ -202,3 +202,4 @@ main.pl{max-width:none;margin:0;width:100%;box-sizing:border-box;padding:26px 32
 .pl .fn-tag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:#fff3e0;color:#b25e00;font-size:11px;font-weight:600}.pl .fn-tag:empty{display:none}
 
 .pl table.cmp tbody td{font-size:17px;font-weight:700;padding-top:12px;padding-bottom:12px}.pl table.cmp tbody td:first-child{font-size:14px;font-weight:600;color:var(--navy-2,#1f3a68)}.pl table.cmp tbody tr:last-child td{font-size:13px;font-weight:500;color:#6b7280}
+.pl table.cmp td:not(:first-child),.pl table.cmp th:not(:first-child){text-align:right}
