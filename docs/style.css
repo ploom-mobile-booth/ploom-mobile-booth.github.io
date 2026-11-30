@@ -198,3 +198,5 @@ main.pl{max-width:none;margin:0;width:100%;box-sizing:border-box;padding:26px 32
 .pl table[data-source] thead th.desc::after{content:' ▼';font-size:9px}
 .pl .x-extra>h2{margin-top:var(--cds-gap-xl);font-size:17px;color:var(--color-fg-muted)}
 .pl .toolbar input[type=search]{padding:7px 10px}
+
+.pl .fn-tag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:#fff3e0;color:#b25e00;font-size:11px;font-weight:600}.pl .fn-tag:empty{display:none}

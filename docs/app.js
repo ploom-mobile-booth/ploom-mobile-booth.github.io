@@ -88,11 +88,13 @@
   }
   const share = (id, rows, key, kf, top) => { let a = [...group(rows.filter(r => kf(r)), kf)].map(([k, g]) => ({ [key]: k, 판매: sum(g, r => r.수량) })).sort((x, y) => y.판매 - x.판매); const t = sum(a, r => r.판매); if (top && a.length > top) a = a.slice(0, top - 1).concat([{ [key]: '기타', 판매: sum(a.slice(top - 1), r => r.판매) }]); a.forEach(r => r.비중 = pct(r.판매, t)); dash.set(id, a); return a; };
 
+  let FR = null;   // 고른 기간의 보고용 리포트 기준 요약 (funnel 에서 Activation 대체용)
   function apply() {
     const S = D.sales.filter(r => matchYM(r) && matchBK(r)), ST = D.stores.filter(r => matchYM(r) && matchBK(r)), DY = D.daily.filter(matchYM);
     const o = summary(S, ST, DY); dash.set('ov', [o]);
     { const dsum = k => DY.some(r => r[k] != null) ? sum(DY, r => r[k]) : null, dbase = k => sum(DY.filter(r => r[k] != null), r => r.판매);   // 비율의 분모는 그 항목이 기록된 날의 판매만
       const 판매 = sum(DY, r => r.판매), 방문자 = sum(DY, r => r.방문자), 회원 = dsum('회원가입'), 카카오 = dsum('카카오'), 개인 = dsum('개인정보'), 복수 = dsum('복수구매'), 기프트 = dsum('기프트카드');
+      FR = { 방문자, 판매, 전환율: pct(판매, 방문자), 회원가입: 회원, 회원가입률: 회원 != null ? pct(회원, dbase('회원가입')) : null, 카카오, 카카오율: 카카오 != null ? pct(카카오, dbase('카카오')) : null, 일수: DY.length };
       dash.set('fr', [{ 방문자, 판매, 전환율: pct(판매, 방문자), 회원가입: 회원, 회원가입률: 회원 != null ? pct(회원, dbase('회원가입')) : null, 카카오, 카카오율: 카카오 != null ? pct(카카오, dbase('카카오')) : null, 개인정보: 개인, 개인정보율: 개인 != null ? pct(개인, dbase('개인정보')) : null, 복수구매: 복수, 기프트카드: 기프트, 일수: DY.length }]);
       const ft = $('fr-title'); if (ft) ft.textContent = (F.month ? mlabel(F.month) : F.year + '년 누적') + (DY.length ? ' ' + DY.map(r => r.일자).sort()[0].slice(5).replace('-', '/') + '~' + DY.map(r => r.일자).sort().pop().slice(5).replace('-', '/') : ''); }
     document.querySelectorAll('.card.nofilter').forEach(c => c.classList.remove('nofilter'));
@@ -208,7 +210,11 @@
     }
     const agg = g => { const o = { 접촉: sum(g, r => r.접촉), 응대: sum(g, r => r.응대), 판매: sum(g, r => r.판매), 시용: sum(g, r => r.시용), 웹가입: sum(g, r => r.웹가입), 카카오: sum(g, r => r.카카오), 운영일: sum(g, r => r.운영일), 근무시간: sum(g, r => r.근무시간), 프로모터: g.length ? r1(sum(g, r => r.프로모터) / g.length) : null };
       o.응대율 = pct(o.응대, o.접촉); o.응대구매율 = pct(o.판매, o.응대); o.접촉구매율 = o.접촉 ? r2(o.판매 / o.접촉 * 100) : null; o.웹가입율 = pct(o.웹가입, o.판매); o.카카오율 = pct(o.카카오, o.판매); o.시용율 = pct(o.시용, o.판매); o.일당시간 = o.운영일 ? r1(o.근무시간 / o.운영일) : null; return o; };
-    const k = agg(Fm); dash.set('f_kpi', [k]);
+    const k = agg(Fm);
+    if (fallback && FR) { Object.assign(k, { 판매: FR.판매, 접촉구매율: FR.전환율, 웹가입: FR.회원가입, 웹가입율: FR.회원가입률, 카카오: FR.카카오, 카카오율: FR.카카오율, 운영일: FR.일수, 시용: null, 시용율: null, 프로모터: null, 일당시간: null }); }
+    dash.set('f_kpi', [k]);
+    const tagOf = i => fallback ? (i <= 2 ? (F.month ? mlabel(F.month) : F.year + '년') + ' 리포트 기준' : i === 3 ? 'Activation 자료 없음' : (F.month ? mlabel(F.month) : F.year + '년') + ' 리포트 기준 (프로모터 자료 없음)') : '';
+    document.querySelectorAll('#fn-kpis .fn-tag').forEach((el, i) => { el.textContent = tagOf(i); }); const vb = $('fn-vs'); if (vb) vb.textContent = fallback ? '방문자 대비' : '접촉 대비';
     const ym = m => m.slice(0, 4) + '년 ' + parseInt(m.slice(5, 7)) + '월';
     $('fn-sub').textContent = Fm.length ? fallback + ym(Fm[0].월) + ' ~ ' + ym(Fm[Fm.length - 1].월) + ' · RRP Activation Data 기준' : '해당 기간 자료 없음';
     dash.set('f_funnel', [{ 단계: '접촉 (노출)', 값: k.접촉, 비율: null }, { 단계: '1:1 응대', 값: k.응대, 비율: k.응대율 }, { 단계: '판매', 값: k.판매, 비율: k.응대구매율 }, { 단계: '웹 회원가입', 값: k.웹가입, 비율: k.웹가입율 }, { 단계: '카카오 구독', 값: k.카카오, 비율: k.카카오율 }]);
