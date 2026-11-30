@@ -88,7 +88,7 @@
   }
   const share = (id, rows, key, kf, top) => { let a = [...group(rows.filter(r => kf(r)), kf)].map(([k, g]) => ({ [key]: k, 판매: sum(g, r => r.수량) })).sort((x, y) => y.판매 - x.판매); const t = sum(a, r => r.판매); if (top && a.length > top) a = a.slice(0, top - 1).concat([{ [key]: '기타', 판매: sum(a.slice(top - 1), r => r.판매) }]); a.forEach(r => r.비중 = pct(r.판매, t)); dash.set(id, a); return a; };
 
-  let FR = null;   // 고른 기간의 보고용 리포트 기준 요약 (funnel 에서 Activation 대체용)
+  let FR = null, MROWS = null;   // 고른 기간의 보고용 리포트 기준 요약·월별 행 (funnel 에서 Activation 대체용)
   function apply() {
     const S = D.sales.filter(r => matchYM(r) && matchBK(r)), ST = D.stores.filter(r => matchYM(r) && matchBK(r)), DY = D.daily.filter(matchYM);
     const o = summary(S, ST, DY); dash.set('ov', [o]);
@@ -109,7 +109,7 @@
     const teamStat = g => { const days = group(g, r => r.일자); return { 팀수: uniq(g, r => r.팀), 하루팀수: days.size ? r1([...days.values()].reduce((a, x) => a + uniq(x, r => r.팀), 0) / days.size) : null }; };
     const mrows = months.map(m => { const s = summary(S.filter(r => r.월 === m), ST.filter(r => r.월 === m), DY.filter(r => r.월 === m)); return Object.assign({ 월: mlabel(m), 월키: m }, s, teamStat(SC.filter(r => r.월 === m))); });
     Object.assign(o, teamStat(SC)); dash.set('ov', [o]);
-    dash.set('m_month', mrows);
+    dash.set('m_month', mrows); MROWS = mrows;
     // 포스트 리포트 지표 (월별): 운영 기간·목표·달성률·경로별·점포 유형별·팀일당·판매 건수
     const prows = months.map(m => { const s = S.filter(r => r.월 === m), st = ST.filter(r => r.월 === m), dy = DY.filter(r => r.월 === m), mr = mrows.find(x => x.월키 === m) || {};
       const ds = [...new Set(dy.map(r => r.일자).concat(s.map(r => r.일자)))].sort(); const 일수 = ds.length, 판매 = sum(s, r => r.수량), 목표 = D.targets[m] || null;
@@ -211,9 +211,15 @@
     const agg = g => { const o = { 접촉: sum(g, r => r.접촉), 응대: sum(g, r => r.응대), 판매: sum(g, r => r.판매), 시용: sum(g, r => r.시용), 웹가입: sum(g, r => r.웹가입), 카카오: sum(g, r => r.카카오), 운영일: sum(g, r => r.운영일), 근무시간: sum(g, r => r.근무시간), 프로모터: g.length ? r1(sum(g, r => r.프로모터) / g.length) : null };
       o.응대율 = pct(o.응대, o.접촉); o.응대구매율 = pct(o.판매, o.응대); o.접촉구매율 = o.접촉 ? r2(o.판매 / o.접촉 * 100) : null; o.웹가입율 = pct(o.웹가입, o.판매); o.카카오율 = pct(o.카카오, o.판매); o.시용율 = pct(o.시용, o.판매); o.일당시간 = o.운영일 ? r1(o.근무시간 / o.운영일) : null; return o; };
     const k = agg(Fm);
-    if (fallback && FR) { Object.assign(k, { 판매: FR.판매, 접촉구매율: FR.전환율, 웹가입: FR.회원가입, 웹가입율: FR.회원가입률, 카카오: FR.카카오, 카카오율: FR.카카오율, 운영일: FR.일수, 시용: null, 시용율: null, 프로모터: null, 일당시간: null }); }
+    if (fallback && FR) {
+      // 프로모터 = 하루 팀 수 × 2 − 1인 팀 수 (스케줄 탭), 하루 시간 = 판매 데이터 탭의 팀·일 활동 시작~종료 평균 (변환 때 meta 에 저장)
+      const mf = (D.meta.files || []).filter(x => (!F.year || String(x.연도) === F.year) && (!F.month || x.연도 + '-' + String(x.월).padStart(2, '0') === F.month) && x.활동시간 != null);
+      const ms = (MROWS || []).filter(x => (!F.month || x.월키 === F.month) && x.하루팀수);
+      const promo = ms.length ? Math.round(ms.reduce((a, x) => a + x.하루팀수 * 2 - ((mf.find(y => y.연도 + '-' + String(y.월).padStart(2, '0') === x.월키) || {}).일인팀_하루 || 0), 0) / ms.length) : null;
+      const hrs = mf.length ? r1(mf.reduce((a, x) => a + x.활동시간, 0) / mf.length) : null;
+      Object.assign(k, { 판매: FR.판매, 접촉구매율: FR.전환율, 웹가입: FR.회원가입, 웹가입율: FR.회원가입률, 카카오: FR.카카오, 카카오율: FR.카카오율, 운영일: FR.일수, 시용: null, 시용율: null, 프로모터: promo, 일당시간: hrs }); }
     dash.set('f_kpi', [k]);
-    const tagOf = i => fallback ? (i <= 2 ? (F.month ? mlabel(F.month) : F.year + '년') + ' 리포트 기준' : i === 3 ? 'Activation 자료 없음' : (F.month ? mlabel(F.month) : F.year + '년') + ' 리포트 기준 (프로모터 자료 없음)') : '';
+    const tagOf = i => fallback ? (i <= 2 ? (F.month ? mlabel(F.month) : F.year + '년') + ' 리포트 기준' : i === 3 ? 'Activation 자료 없음' : (F.month ? mlabel(F.month) : F.year + '년') + ' 리포트 기준 (스케줄 탭 계산)') : '';
     document.querySelectorAll('#fn-kpis .fn-tag').forEach((el, i) => { el.textContent = tagOf(i); }); const vb = $('fn-vs'); if (vb) vb.textContent = fallback ? '방문자 대비' : '접촉 대비';
     const ym = m => m.slice(0, 4) + '년 ' + parseInt(m.slice(5, 7)) + '월';
     $('fn-sub').textContent = Fm.length ? fallback + ym(Fm[0].월) + ' ~ ' + ym(Fm[Fm.length - 1].월) + ' · RRP Activation Data 기준' : '해당 기간 자료 없음';
@@ -418,12 +424,11 @@
     $('so-range').textContent = '판매 데이터 탭에 팀 번호가 있는 ' + md(m.비교시작) + '~' + md(m.비교끝) + ' (' + m.비교일수 + '일)만 비교하고, ' + (m.팀없는날.length ? '팀 번호가 없는 ' + md(m.팀없는날[0]) + '~' + md(m.팀없는날[m.팀없는날.length - 1]) + '은 뺐습니다. ' : '') + '야간 제외. 1인 팀은 ' + m.일인팀수 + '개 팀입니다.';
     const one = m.전체.find(x => x.유형 === '1인') || {}, two = m.전체.find(x => x.유형 === '2인') || {};
     const f2 = v => v == null ? '—' : d3.format('.2f')(v), f1 = v => v == null ? '—' : d3.format('.1f')(v);
-    $('so-k1').textContent = f2(one.배정당판매); $('so-k1b').textContent = f2(two.배정당판매); $('so-k1c').textContent = two.배정당판매 ? Math.round(one.배정당판매 / two.배정당판매 * 100) : '—';
-    $('so-k2').textContent = f2(one.인당배정); $('so-k2b').textContent = f2(two.인당배정); $('so-k2c').textContent = two.인당배정 ? Math.round((one.인당배정 / two.인당배정 - 1) * 100) : '—';
+    const pm = (m.시간대별 || []).filter(r => r.시 >= 13); const pmOne = sum(pm, r => r.일인비중), pmTwo = sum(pm, r => r.이인비중);
     const tot = (m.배정['1인'] || 0) + (m.배정['2인'] || 0); $('so-k3').textContent = d3.format(',')(m.배정['1인'] || 0); $('so-k3b').textContent = tot ? f1((m.배정['1인'] || 0) / tot * 100) : '—'; $('so-k3c').textContent = m.일인팀수;
-    $('so-k4').textContent = f1(one.판매발생비율); $('so-k4b').textContent = f1(two.판매발생비율); $('so-k4c').textContent = f1(one.오대이상); $('so-k4d').textContent = f1(two.오대이상);
-    $('so-k5').textContent = f1(one.회원가입율); $('so-k5b').textContent = f1(two.회원가입율); $('so-k5c').textContent = f1(one.기재비율); $('so-k5d').textContent = f1(two.기재비율);
-    const pm = (m.시간대별 || []).filter(r => r.시 >= 13); $('so-k6').textContent = f1(sum(pm, r => r.일인비중)); $('so-k6b').textContent = f1(sum(pm, r => r.이인비중)); $('so-k6c').textContent = h(one.마지막판매); $('so-k6d').textContent = h(two.마지막판매);
+    const kp = (label, x, pmv) => ({ 구분: label, 운영: x.운영, 판매: x.판매, 운영당판매: x.운영당판매, 운영인당: x.운영인당, 판매발생비율: x.판매발생비율, 오대이상: x.오대이상, 회원가입율: x.회원가입율, 카카오율: x.카카오율, 복수구매: x.복수구매, 오후비중: pmv, 마지막판매: h(x.마지막판매) });
+    const ratio = (a, b) => (a != null && b) ? Math.round(a / b * 100) + '%' : '—';
+    dash.set('so_kpi', [kp('1인 팀', one, pmOne), kp('2인 팀', two, pmTwo), { 구분: '1인 ÷ 2인', 운영: ratio(one.운영, two.운영), 판매: ratio(one.판매, two.판매), 운영당판매: ratio(one.운영당판매, two.운영당판매), 운영인당: ratio(one.운영인당, two.운영인당), 판매발생비율: ratio(one.판매발생비율, two.판매발생비율), 오대이상: ratio(one.오대이상, two.오대이상), 회원가입율: ratio(one.회원가입율, two.회원가입율), 카카오율: ratio(one.카카오율, two.카카오율), 복수구매: ratio(one.복수구매, two.복수구매), 오후비중: ratio(pmOne, pmTwo), 마지막판매: '' }]);
     const rows = [['배정 팀·일 (스케줄)', '배정', v => d3.format(',')(v)], ['운영 팀·일 (판매 데이터에 기록)', '운영', v => d3.format(',')(v)], ['배정 중 운영 %', '운영비율', f1], ['판매 발생 팀·일', '판매발생', v => d3.format(',')(v)], ['운영 중 판매 발생 %', '판매발생비율', f1], ['판매 합계 (대)', '판매', v => d3.format(',')(v)], ['운영 팀·일당 판매', '운영당판매', f2], ['운영 인당 판매', '운영인당', f2],
       ['배정 팀·일당 판매', '배정당판매', f2], ['판매 발생 팀·일당 판매', '발생당판매', f2], ['인당 판매 (배정 기준)', '인당배정', f2], ['인당 판매 (판매 발생 기준)', '인당발생', f2], ['중앙값 (판매 발생)', '중앙값', f1],
       ['3대 이상 비율 % (판매 발생)', '삼대이상', f1], ['5대 이상 비율 % (판매 발생)', '오대이상', f1], ['하루 최대 (대)', '최대', v => String(v)], ['MPOS 현장 결제 비중 %', 'MPOS비중', f1], ['회원가입 완료 % (기재 건)', '회원가입율', f1], ['카카오 친구추가 % (기재 건)', '카카오율', f1],

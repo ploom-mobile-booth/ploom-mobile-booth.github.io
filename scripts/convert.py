@@ -167,6 +167,37 @@ def conv_daily(wb):
         out.append(o)
     return out
 
+def hm(v):
+    """시:분 → 시간(소수). 활동 시작·종료 시각용"""
+    if isinstance(v, (dt.datetime, dt.time)): return v.hour + v.minute / 60
+    m = re.match(r"(\d{1,2}):(\d{2})", s(v)); return int(m.group(1)) + int(m.group(2)) / 60 if m else None
+def conv_hours(wb):
+    """판매 데이터 탭의 팀·일별 활동 시작~종료 시각으로 하루 평균 활동 시간(h), 스케줄 탭의 1인 근무 표시로 하루 평균 1인 팀 수"""
+    out = {"활동시간": None, "일인팀_하루": 0}
+    try:
+        ws = wb["판매 데이터"]; col, h = header_map(ws, [("일자", [r"^날짜$", r"^Date$"]), ("팀", [r"Team ID", r"^팀"]), ("시작", [r"Activity Start", r"활동 시작"]), ("끝", [r"Activity End", r"활동 종료"])], ["No"])
+        if col and all(k in col for k in ("일자", "팀", "시작", "끝")):
+            td = {}
+            for r in rows_of(ws, col, h):
+                d = kdate(r.get("일자")); a, b = hm(r.get("시작")), hm(r.get("끝"))
+                if not d or not s(r.get("팀")) or a is None or b is None: continue
+                k = (d, s(r.get("팀"))); cur = td.get(k, [a, b]); td[k] = [min(cur[0], a), max(cur[1], b)]
+            hrs = [b - a for a, b in td.values() if b > a]
+            if hrs: out["활동시간"] = round(sum(hrs) / len(hrs), 2)
+    except Exception as e: print("  활동 시간 건너뜀:", e)
+    try:
+        sch = next((n for n in wb.sheetnames if "스케줄" in n), None)
+        if sch:
+            ws = wb[sch]; col, h = header_map(ws, [("일자", [r"^날짜$"]), ("팀", [r"^팀$"]), ("비고", [r"^비고$"])], ["팀"])
+            if col and "비고" in col:
+                days = {}
+                for r in rows_of(ws, col, h):
+                    d = kdate(r.get("일자"))
+                    if d and "1인" in s(r.get("비고")): days.setdefault(d, set()).add(s(r.get("팀")))
+                alld = {kdate(r.get("일자")) for r in rows_of(ws, col, h) if kdate(r.get("일자"))}
+                if alld: out["일인팀_하루"] = round(sum(len(v) for v in days.values()) / len(alld), 1)
+    except Exception as e: print("  1인 팀 수 건너뜀:", e)
+    return out
 def conv_sales(wb):
     ws = wb["판매 데이터"]; col, h = header_map(ws, SALES, ["No"]); out = []
     for r in rows_of(ws, col, h):
@@ -286,7 +317,7 @@ for year, month, f, d in files:
     keep = lambda rows, i=0: [r for r in rows if (r[i] if isinstance(r, list) else r["일자"])[:7] == ym]   # 그 달 자료만 (앞달 복사본 섞임 방지)
     a, b_, c, e, h = keep(a), keep(b_), keep(c), keep(e), keep(h)
     daily += a; sales += b_; stores += c; cvs += e; feedback += g; sched += h
-    meta.append({"연도": year, "월": month, "파일": os.path.basename(f), "기준일": f"{year}-{d[:2]}-{d[2:]}", "판매": sum(r[8] for r in b_), "일수": len(a)})
+    meta.append({"연도": year, "월": month, "파일": os.path.basename(f), "기준일": f"{year}-{d[:2]}-{d[2:]}", "판매": sum(r[8] for r in b_), "일수": len(a), **conv_hours(wb)})
     print(f"{ym} {os.path.basename(f)}: 일 {len(a)}, 판매 {len(b_)}건 {sum(r[8] for r in b_)}대, 점포일 {len(c)}, 차용 {len(e)}, 피드백 {len(g)}, 스케줄 {len(h)}")
 daily.sort(key=lambda r: r["일자"]); sales.sort(key=lambda r: (r[0], r[1] or 0))
 save("daily.json", daily)

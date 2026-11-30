@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex, nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600&family=Noto+Serif+KR:wght@400&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 <style>
 .pl .fb-week{margin-bottom:var(--cds-gap-md)}
 .pl .fb-week h3{margin-bottom:6px}
@@ -267,14 +267,9 @@
     <h2 style="margin-top:var(--cds-gap-xl)" id="so-h2">1인 근무 vs 2인 근무</h2>
     <p class="note" style="margin-bottom:var(--cds-gap-md)" id="so-note">보고용 리포트의 스케줄 탭("1인 근무" 표시)과 판매 데이터 탭만으로 만든 비교입니다. 위 필터와 무관하게 <span id="so-month">—</span> 자료를 보여 줍니다(월 필터로 달만 고를 수 있음). <span id="so-range"></span></p>
     <h3>핵심 비교 (<span id="so-win">—</span>, 1인 팀 vs 2인 팀)</h3>
-    <div class="kpis">
-      <div class="kpi"><div class="k">배정 팀·일당 판매</div><div class="v"><span id="so-k1">—</span><span class="u">대</span></div><div class="s">2인 팀 <span id="so-k1b">—</span>대 · 1인은 2인의 <span id="so-k1c">—</span>%</div><div class="ic o"><svg viewBox="0 0 24 24"><path d="M4 17l5-6 4 4 7-8"/><path d="M16 7h4v4"/></svg></div></div>
-      <div class="kpi"><div class="k">인당 판매</div><div class="v"><span id="so-k2">—</span><span class="u">대</span></div><div class="s">2인 팀 인당 <span id="so-k2b">—</span>대 · 1인이 <span id="so-k2c">—</span>% 높음</div><div class="ic g"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></div></div>
-      <div class="kpi"><div class="k">1인 배정 팀·일</div><div class="v"><span id="so-k3">—</span><span class="u">팀·일</span></div><div class="s">전체 배정의 <span id="so-k3b">—</span>% · 1인 팀 <span id="so-k3c">—</span>개</div><div class="ic p"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg></div></div>
-      <div class="kpi"><div class="k">운영 중 판매 발생 비율</div><div class="v"><span id="so-k4">—</span><span class="u">%</span></div><div class="s">2인 팀 <span id="so-k4b">—</span>% · 하루 5대 이상 1인 <span id="so-k4c">—</span>% / 2인 <span id="so-k4d">—</span>%</div><div class="ic b"><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg></div></div>
-      <div class="kpi"><div class="k">회원가입 (기재 건 기준)</div><div class="v"><span id="so-k5">—</span><span class="u">%</span></div><div class="s">2인 팀 <span id="so-k5b">—</span>% · 기재 비율 1인 <span id="so-k5c">—</span>% / 2인 <span id="so-k5d">—</span>%</div><div class="ic o"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></div></div>
-      <div class="kpi"><div class="k">오후(13시~) 판매 비중</div><div class="v"><span id="so-k6">—</span><span class="u">%</span></div><div class="s">2인 팀 <span id="so-k6b">—</span>% · 마지막 판매 1인 <span id="so-k6c">—</span> / 2인 <span id="so-k6d">—</span></div><div class="ic g"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></div></div>
-    </div>
+    <div class="card"><div class="tw"><table data-source="so_kpi" class="cmp"><thead><tr><th data-field="구분">구분</th><th class="n" data-field="운영">운영 팀·일</th><th class="n" data-field="판매">판매 (대)</th><th class="n" data-field="운영당판매">운영 팀·일당</th><th class="n" data-field="운영인당">인당</th><th class="n" data-field="판매발생비율">판매 발생 %</th><th class="n" data-field="오대이상">5대 이상 %</th><th class="n" data-field="회원가입율">회원가입 %</th><th class="n" data-field="카카오율">카카오 %</th><th class="n" data-field="복수구매">복수 구매 %</th><th class="n" data-field="오후비중">오후 판매 %</th><th data-field="마지막판매">마지막 판매</th></tr></thead>
+      <tbody data-draw="tbl" data-limit="0" data-cols="구분,운영,판매,운영당판매,운영인당,판매발생비율,오대이상,회원가입율,카카오율,복수구매,오후비중,마지막판매" data-fmts=",,,.2f,.2f,.1f,.1f,.1f,.1f,.1f,.1f,"></tbody></table></div>
+      <p class="note">운영 팀·일 = 판매 데이터 탭에 그 팀·일 줄이 있는 날(판매 0 포함). 판매 발생 %는 운영 팀·일 중 1대 이상 판 날, 5대 이상 %는 판매 발생 팀·일 중 비율. 1인 팀 배정은 전체의 <span id="so-k3b">—</span>%(<span id="so-k3">—</span>팀·일, <span id="so-k3c">—</span>개 팀).</p></div>
     <div class="grid2" style="margin-top:var(--cds-gap-md)">
       <div class="card"><h3>지표별 비교</h3>
         <div class="tw"><table data-source="so_main"><thead><tr><th data-field="지표">지표</th><th data-field="1인">1인 팀</th><th data-field="2인">2인 팀</th></tr></thead><tbody data-draw="tbl" data-limit="0" data-cols="지표,1인,2인" data-fmts=",,"></tbody></table></div>
@@ -461,6 +456,6 @@
 </div>
 
 <script src="dash.js?v=3"></script>
-<script src="app.js?v=39"></script>
+<script src="app.js?v=40"></script>
 </body>
 </html>
