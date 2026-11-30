@@ -43,7 +43,8 @@ def one_month(f):
              remarks=col(r"^Remarks$"), ast=col(r"Activity Start", r"활동 시작"), aen=col(r"Activity End", r"활동 종료"))
     if not C["team"]: return None
     sa["일자"] = sa[C["date"]].map(kd); sa["팀번호"] = sa[C["team"]].map(tnum)
-    sa["수량"] = pd.to_numeric(sa[C["qty"]], errors="coerce").fillna(1)
+    sa["수량"] = pd.to_numeric(sa[C["qty"]], errors="coerce").fillna(0)   # 수량이 빈 줄 = 판매 없이 활동만 한 팀·일
+    sa["건"] = sa.수량 > 0
     sa["야간"] = sa[C["shift"]].astype(str).str.contains("야간") if C["shift"] else False
     sa["MPOS"] = sa[C["method"]].astype(str).str.contains("MPOS")
     mem = sa[C["member"]].astype(str); sa["회원"] = mem.str.contains("완료") & ~mem.str.contains("미완료"); sa["회원응답"] = mem.str.contains("완료")
@@ -57,13 +58,14 @@ def one_month(f):
     sa["복수"] = sa[C["remarks"]].astype(str).str.contains(r"1인 [2-9]개") if C["remarks"] else False
     sa["시"] = sa[C["time"]].map(lambda v: int(hr(v)) if pd.notna(hr(v)) else np.nan)
     sa["활동시작"] = sa[C["ast"]].map(hr) if C["ast"] else np.nan; sa["활동종료"] = sa[C["aen"]].map(hr) if C["aen"] else np.nan
-    sa["흡연구역"] = sa[C["stype"]].astype(str).str.contains("흡연")
+    sa["흡연구역"] = sa[C["stype"]].astype(str).str.contains("흡연") & sa.건
+    sa.loc[~sa.건, "시"] = np.nan
     noteam_days = sorted(sa[sa.팀번호.isna() & sa.일자.notna()].일자.unique())
     day = sa[(~sa.야간) & sa.팀번호.notna() & sa.일자.notna()].copy(); day["팀번호"] = day.팀번호.astype(int)
-    g = day.groupby(["일자", "팀번호"]).agg(판매=("수량", "sum"), 건수=("수량", "size"), MPOS=("MPOS", "sum"), 회원=("회원", "sum"), 카카오=("카카오", "sum"), 회원응답=("회원응답", "sum"), 카카오응답=("카카오응답", "sum"),
+    g = day.groupby(["일자", "팀번호"]).agg(판매=("수량", "sum"), 건수=("건", "sum"), MPOS=("MPOS", "sum"), 회원=("회원", "sum"), 카카오=("카카오", "sum"), 회원응답=("회원응답", "sum"), 카카오응답=("카카오응답", "sum"),
                                          기프트=("기프트", "sum"), 패널=("패널", "sum"), 복수=("복수", "sum"), 흡연구역판매=("흡연구역", "sum"), 첫판매시=("시", "min"), 마지막판매시=("시", "max"), 활동시작=("활동시작", "min"), 활동종료=("활동종료", "max")).reset_index()
     teamdays = sorted(g.일자.unique()); win = teamdays[0] if teamdays else None
-    d0 = sd.merge(g, on=["일자", "팀번호"], how="left")
+    d0 = sd.merge(g, on=["일자", "팀번호"], how="left"); d0["운영"] = d0.건수.notna()   # 판매 데이터에 그 팀·일 줄이 있으면 운영
     for c in ["판매", "건수", "MPOS", "회원", "카카오", "회원응답", "카카오응답", "기프트", "패널", "복수", "흡연구역판매"]: d0[c] = d0[c].fillna(0)
     d0["인당판매"] = d0.판매 / d0.인원; d0["활동시간"] = d0.활동종료 - d0.활동시작
     d0["요일"] = pd.to_datetime(d0.일자).dt.dayofweek.map({0: "월", 1: "화", 2: "수", 3: "목", 4: "금"}); d0["주차"] = pd.to_datetime(d0.일자).dt.isocalendar().week.astype(int)
@@ -71,7 +73,8 @@ def one_month(f):
     month = d0.일자.min()[:7]
     def summ(gr):
         s = gr[gr.판매 > 0]
-        return {"유형": gr.유형.iloc[0] if len(gr) else None, "배정": int(len(gr)), "판매발생": int(len(s)), "판매발생비율": r(len(s) / max(len(gr), 1) * 100, 1), "판매": int(gr.판매.sum()),
+        op = gr[gr.운영]
+        return {"유형": gr.유형.iloc[0] if len(gr) else None, "배정": int(len(gr)), "운영": int(len(op)), "운영비율": r(len(op) / max(len(gr), 1) * 100, 1), "판매발생": int(len(s)), "판매발생비율": r(len(s) / max(len(op), 1) * 100, 1), "운영당판매": r(op.판매.mean()), "운영인당": r(op.인당판매.mean()), "판매": int(gr.판매.sum()),
                 "배정당판매": r(gr.판매.mean()), "발생당판매": r(s.판매.mean()), "인당배정": r(gr.인당판매.mean()), "인당발생": r(s.인당판매.mean()), "중앙값": r(s.판매.median(), 1),
                 "삼대이상": r((s.판매 >= 3).mean() * 100, 1), "오대이상": r((s.판매 >= 5).mean() * 100, 1), "최대": int(gr.판매.max()) if len(gr) else 0,
                 "MPOS비중": r(gr.MPOS.sum() / max(gr.건수.sum(), 1) * 100, 1), "회원가입율": r(gr.회원.sum() / max(gr.회원응답.sum(), 1) * 100, 1), "카카오율": r(gr.카카오.sum() / max(gr.카카오응답.sum(), 1) * 100, 1),
@@ -89,7 +92,7 @@ def one_month(f):
         for k, gr in df.groupby(key):
             o = {label: k if not isinstance(k, (np.integer,)) else int(k)}
             for t in ("1인", "2인"):
-                x = gr[gr.유형 == t]; o[t + "배정"] = int(len(x)); o[t + "판매"] = int(x.판매.sum()); o[t + "평균"] = r(x.판매.mean()); o[t + "인당"] = r(x.인당판매.mean())
+                x = gr[gr.유형 == t]; o[t + "배정"] = int(len(x)); o[t + "운영"] = int(x.운영.sum()); o[t + "판매"] = int(x.판매.sum()); o[t + "평균"] = r(x.판매.mean()); o[t + "운영평균"] = r(x[x.운영].판매.mean()); o[t + "인당"] = r(x.인당판매.mean())
             rows.append(o)
         return rows
     out["주차별"] = pivot2(d0, "주차", "주차"); out["일별"] = pivot2(d0, "일자", "일자"); out["요일별"] = [o for w in ["월", "화", "수", "목", "금"] for o in pivot2(d, "요일", "요일") if o["요일"] == w]
@@ -101,7 +104,7 @@ def one_month(f):
         x = sday.groupby(["유형", key]).수량.sum().unstack(0).fillna(0); x = (x / x.sum() * 100).round(1)
         return [{label: str(i), "일인": r(row.get("1인", 0), 1), "이인": r(row.get("2인", 0), 1)} for i, row in x.iterrows()]
     out["점포유형"] = shares(C["stype"], "구분"); out["브랜드"] = shares(C["chain"], "브랜드"); out["색상"] = shares(C["color"], "색상")
-    tr = d.groupby(["팀번호", "유형"]).agg(배정=("판매", "size"), 판매발생=("판매", lambda x: int((x > 0).sum())), 평균=("판매", "mean"), 인당=("인당판매", "mean")).round(2).reset_index().sort_values("인당", ascending=False).reset_index(drop=True)
+    tr = d.groupby(["팀번호", "유형"]).agg(배정=("판매", "size"), 운영=("운영", "sum"), 판매발생=("판매", lambda x: int((x > 0).sum())), 평균=("판매", "mean"), 인당=("인당판매", "mean")).round(2).reset_index().sort_values("인당", ascending=False).reset_index(drop=True)
     tr["순위"] = tr.index + 1; tr["팀번호"] = tr.팀번호.astype(int); out["팀순위"] = recs(tr)
     a = d[d.유형 == "1인"].판매.values; b = d[d.유형 == "2인"].판매.values
     if len(a) and len(b):

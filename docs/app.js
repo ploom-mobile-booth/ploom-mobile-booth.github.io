@@ -40,8 +40,8 @@
   // ---------- 자료 읽기 ----------
   async function load() {
     const v = Date.now(), get = n => fetch('data/' + n + '.json?v=' + v).then(r => r.json());
-    const [daily, sales, stores, cvs, feedback, sched, meta, funnel, ops, inv, panel, mpos, gift, devIn, sampling, solo, night] = await Promise.all([get('daily'), get('sales'), get('stores'), get('cvs'), get('feedback'), get('schedule'), get('meta'), get('funnel').catch(() => []), get('ops').catch(() => []), get('inventory').catch(() => []), get('panel').catch(() => []), get('mpos').catch(() => []), get('gift').catch(() => []), get('device_in').catch(() => []), get('sampling').catch(() => []), get('solo').catch(() => []), get('night').catch(() => [])]);
-    D.funnel = funnel; D.ops = ops; D.inv = inv; D.panel = panel; D.mpos = mpos; D.gift = gift; D.deviceIn = devIn; D.sampling = sampling; D.solo = solo; D.night = night;
+    const [daily, sales, stores, cvs, feedback, sched, meta, funnel, ops, inv, panel, mpos, gift, devIn, sampling, solo, night, targets] = await Promise.all([get('daily'), get('sales'), get('stores'), get('cvs'), get('feedback'), get('schedule'), get('meta'), get('funnel').catch(() => []), get('ops').catch(() => []), get('inventory').catch(() => []), get('panel').catch(() => []), get('mpos').catch(() => []), get('gift').catch(() => []), get('device_in').catch(() => []), get('sampling').catch(() => []), get('solo').catch(() => []), get('night').catch(() => []), get('targets').catch(() => ({}))]);
+    D.funnel = funnel; D.ops = ops; D.inv = inv; D.panel = panel; D.mpos = mpos; D.gift = gift; D.deviceIn = devIn; D.sampling = sampling; D.solo = solo; D.night = night; D.targets = targets || {};
     D.daily = daily; D.sales = decode(sales); D.stores = decode(stores); D.cvs = decode(cvs); D.feedback = feedback; D.sched = decode(sched); D.meta = meta;
     const addm = r => { r.월 = r.일자.slice(0, 7); r.연도 = r.일자.slice(0, 4); r.요일 = wday(r.일자); };
     D.daily.forEach(addm); D.sales.forEach(addm); D.stores.forEach(addm); D.cvs.forEach(addm); D.sched.forEach(addm);
@@ -108,14 +108,29 @@
     const mrows = months.map(m => { const s = summary(S.filter(r => r.월 === m), ST.filter(r => r.월 === m), DY.filter(r => r.월 === m)); return Object.assign({ 월: mlabel(m), 월키: m }, s, teamStat(SC.filter(r => r.월 === m))); });
     Object.assign(o, teamStat(SC)); dash.set('ov', [o]);
     dash.set('m_month', mrows);
+    // 포스트 리포트 지표 (월별): 운영 기간·목표·달성률·경로별·점포 유형별·팀일당·판매 건수
+    const prows = months.map(m => { const s = S.filter(r => r.월 === m), st = ST.filter(r => r.월 === m), dy = DY.filter(r => r.월 === m), mr = mrows.find(x => x.월키 === m) || {};
+      const ds = [...new Set(dy.map(r => r.일자).concat(s.map(r => r.일자)))].sort(); const 일수 = ds.length, 판매 = sum(s, r => r.수량), 목표 = D.targets[m] || null;
+      const cvs = sum(s.filter(r => /CVS|쿠폰/.test(r.경로 || '')), r => r.수량), mpos = sum(s.filter(r => /MPOS/.test(r.경로 || '')), r => r.수량);
+      const smk = sum(s.filter(r => /흡연/.test(r.구분 || '')), r => r.수량), shop = sum(s.filter(r => r.구분 && !/흡연/.test(r.구분)), r => r.수량);
+      const 팀일 = mr.하루팀수 && 일수 ? Math.round(mr.하루팀수 * 일수) : null; const x = storeStats(st);
+      return { 월: mlabel(m), 기간: ds.length ? ds[0].slice(5).replace('-', '/') + '~' + ds[ds.length - 1].slice(5).replace('-', '/') : '', 일수, 팀수: mr.팀수, 팀일, 점포일: x.점포일, 목표, 판매, 달성률: 목표 ? pct(판매, 목표) : null, 일평균: 일수 ? r1(판매 / 일수) : null, 일목표: 목표 && 일수 ? r1(목표 / 일수) : null,
+        점포일당: x.점포일당, 팀일당: 팀일 ? r2(판매 / 팀일) : null, 판매점포비율: x.점포일 ? r1(100 - x.미판매율) : null, 판매점포일: x.점포일 - st.filter(r => +r.판매 === 0).length, 미판매점포일: st.filter(r => +r.판매 === 0).length,
+        MPOS: mpos, MPOS비중: pct(mpos, 판매), MPOS일평균: 일수 ? r1(mpos / 일수) : null, CVS: cvs, CVS비중: pct(cvs, 판매), CVS일평균: 일수 ? r1(cvs / 일수) : null, 흡연구역: smk, 흡연구역비중: pct(smk, 판매), 점포: shop, 점포비중: pct(shop, 판매),
+        건수: s.length, 방문자: mr.방문자, 전환율: mr.전환율, 회원가입률: mr.회원가입률, 카카오율: mr.카카오율, 기프트카드: mr.기프트카드 }; });
+    dash.set('p_month', prows);
     // 일별 (한눈에 보기: 월 필터가 없으면 가장 최근 달)
     const lastM = F.month || months[months.length - 1];
     const drows = [...new Set(DY.map(r => r.일자).concat(S.map(r => r.일자)))].sort().map(d => { const s = S.filter(r => r.일자 === d), st = ST.filter(r => r.일자 === d), dy = DY.filter(r => r.일자 === d); const x = storeStats(st);
-      return { 일자: d, 요일: wday(d), 판매: sum(s, r => r.수량), 방문자: sum(dy, r => r.방문자) || null, 전환율: pct(sum(s, r => r.수량), sum(dy, r => r.방문자)), 점포일: x.점포일, 점포일당: x.점포일당, 미판매: st.filter(r => +r.판매 === 0).length, 회원가입: dy.some(r => r.회원가입 != null) ? sum(dy, r => r.회원가입) : s.filter(r => r.회원가입 === 1).length || null, 카카오: dy.some(r => r.카카오 != null) ? sum(dy, r => r.카카오) : s.filter(r => r.카카오 === 1).length || null, 기프트카드: dy.some(r => r.기프트카드 != null) ? sum(dy, r => r.기프트카드) : (s.some(r => r.기프트카드 != null) ? sum(s, r => r.기프트카드) : null) }; });
+      const tg = D.targets[d.slice(0, 7)], dn = tg ? [...new Set(DY.filter(r => r.월 === d.slice(0, 7)).map(r => r.일자))].length : 0, dtg = tg && dn ? r1(tg / dn) : null;
+      return { 일자: d, 요일: wday(d), 판매: sum(s, r => r.수량), 일목표: dtg, 목표달성: dtg ? pct(sum(s, r => r.수량), dtg) : null, 방문자: sum(dy, r => r.방문자) || null, 전환율: pct(sum(s, r => r.수량), sum(dy, r => r.방문자)), 점포일: x.점포일, 점포일당: x.점포일당, 미판매: st.filter(r => +r.판매 === 0).length, 회원가입: dy.some(r => r.회원가입 != null) ? sum(dy, r => r.회원가입) : s.filter(r => r.회원가입 === 1).length || null, 카카오: dy.some(r => r.카카오 != null) ? sum(dy, r => r.카카오) : s.filter(r => r.카카오 === 1).length || null, 기프트카드: dy.some(r => r.기프트카드 != null) ? sum(dy, r => r.기프트카드) : (s.some(r => r.기프트카드 != null) ? sum(s, r => r.기프트카드) : null) }; });
     dash.set('m_daily', drows.slice().reverse());
     dash.set('ov_daily', drows.filter(r => r.일자.slice(0, 7) === lastM)); $('ov-daily-title').textContent = (lastM ? mlabel(lastM) + ' ' : '') + '일별 판매 (대)';
     $('ov-month-title').textContent = F.year + '년 월별 판매 (대)';
     dash.set('m_week', [...group(S, r => weekStart(r.일자))].sort((a, b) => a[0] < b[0] ? -1 : 1).map(([w, g]) => { const st = ST.filter(r => weekStart(r.일자) === w); return { 주: w, 판매: sum(g, r => r.수량), 점포일당: st.length ? r2(sum(st, r => r.판매) / st.length) : null }; }));
+    { const wk = [...group(drows, r => r.일자.slice(0, 7) + '|' + weekStart(r.일자))].sort((a, b) => a[0] < b[0] ? -1 : 1); let lastM2 = '', n = 0;
+      dash.set('p_week', wk.map(([k, g]) => { const m = k.slice(0, 7); if (m !== lastM2) { lastM2 = m; n = 0; } n++; const 판매 = sum(g, r => r.판매), tg = g[0].일목표;
+        return { 월: mlabel(m), 주차: n + '주차', 기간: g[0].일자.slice(5).replace('-', '/') + '~' + g[g.length - 1].일자.slice(5).replace('-', '/'), 일수: g.length, 판매, 일평균: r1(판매 / g.length), 일목표: tg, 목표대비: tg ? pct(판매 / g.length, tg) : null, 점포일: sum(g, r => r.점포일), 점포일당: sum(g, r => r.점포일) ? r2(판매 / sum(g, r => r.점포일)) : null, 방문자: sum(g, r => r.방문자), 전환율: pct(판매, sum(g, r => r.방문자)) }; }).reverse()); }
     dash.set('ov_hour', [...group(S.filter(r => r.시 != null && r.시 >= 9 && r.시 <= 20), r => +r.시)].sort((a, b) => a[0] - b[0]).map(([h, g]) => ({ 시간: h, 판매: sum(g, r => r.수량) })));
     dash.set('ov_wday', WD.map(w => { const g = S.filter(r => r.요일 === w), d = uniq(g, r => r.일자); return d ? { 요일: w, 판매: sum(g, r => r.수량), 일평균: r1(sum(g, r => r.수량) / d) } : null; }).filter(Boolean));
     const heat = []; WD.forEach(w => { const g = S.filter(r => r.요일 === w), d = uniq(g, r => r.일자); if (!d) return; for (let h = 9; h <= 19; h++) heat.push({ 요일: w, 시간: h, 일평균: r1(sum(g.filter(r => +r.시 === h), r => r.수량) / d) }); }); dash.set('m_heat', heat);
@@ -197,7 +212,8 @@
     const ym = m => m.slice(0, 4) + '년 ' + parseInt(m.slice(5, 7)) + '월';
     $('fn-sub').textContent = Fm.length ? fallback + ym(Fm[0].월) + ' ~ ' + ym(Fm[Fm.length - 1].월) + ' · RRP Activation Data 기준' : '해당 기간 자료 없음';
     dash.set('f_funnel', [{ 단계: '접촉 (노출)', 값: k.접촉, 비율: null }, { 단계: '1:1 응대', 값: k.응대, 비율: k.응대율 }, { 단계: '판매', 값: k.판매, 비율: k.응대구매율 }, { 단계: '웹 회원가입', 값: k.웹가입, 비율: k.웹가입율 }, { 단계: '카카오 구독', 값: k.카카오, 비율: k.카카오율 }]);
-    const mrows = Fm.map(r => Object.assign({ 월: mlabel(r.월) }, agg([r]))); dash.set('f_month', mrows);
+    const teamDays = m => { const sc = D.sched.filter(r => r.팀 && r.월 === m); const days = group(sc, r => r.일자); return [...days.values()].reduce((a, x) => a + uniq(x, r => r.팀), 0); };
+    const mrows = Fm.map(r => { const o = Object.assign({ 월: mlabel(r.월) }, agg([r])); const td = teamDays(r.월); o.팀일 = td || null; o.팀당접촉 = td ? r1(o.접촉 / td) : null; o.팀당응대 = td ? r1(o.응대 / td) : null; return o; }); dash.set('f_month', mrows);
     const rate = [], reg = []; mrows.forEach(m => { rate.push({ 월: m.월, 지표: '응대율 (접촉 대비)', 값: m.응대율 }); rate.push({ 월: m.월, 지표: '구매율 (응대 대비)', 값: m.응대구매율 }); rate.push({ 월: m.월, 지표: '구매율 (접촉 대비)', 값: m.접촉구매율 }); reg.push({ 월: m.월, 지표: '웹 회원가입', 값: m.웹가입율 }); reg.push({ 월: m.월, 지표: '카카오 구독', 값: m.카카오율 }); });
     dash.set('f_rate', rate); dash.set('f_reg', reg);
     const years = [...new Set(D.funnel.map(r => r.월.slice(0, 4)))].sort(); const cur = years[years.length - 1], prev = years[years.length - 2];
@@ -402,7 +418,7 @@
     $('so-k4').textContent = f1(one.판매발생비율); $('so-k4b').textContent = f1(two.판매발생비율); $('so-k4c').textContent = f1(one.오대이상); $('so-k4d').textContent = f1(two.오대이상);
     $('so-k5').textContent = f1(one.회원가입율); $('so-k5b').textContent = f1(two.회원가입율); $('so-k5c').textContent = f1(one.기재비율); $('so-k5d').textContent = f1(two.기재비율);
     const pm = (m.시간대별 || []).filter(r => r.시 >= 13); $('so-k6').textContent = f1(sum(pm, r => r.일인비중)); $('so-k6b').textContent = f1(sum(pm, r => r.이인비중)); $('so-k6c').textContent = h(one.마지막판매); $('so-k6d').textContent = h(two.마지막판매);
-    const rows = [['배정 팀·일', '배정', v => d3.format(',')(v)], ['판매 발생 팀·일', '판매발생', v => d3.format(',')(v)], ['판매 발생 비율 %', '판매발생비율', f1], ['판매 합계 (대)', '판매', v => d3.format(',')(v)],
+    const rows = [['배정 팀·일 (스케줄)', '배정', v => d3.format(',')(v)], ['운영 팀·일 (판매 데이터에 기록)', '운영', v => d3.format(',')(v)], ['배정 중 운영 %', '운영비율', f1], ['판매 발생 팀·일', '판매발생', v => d3.format(',')(v)], ['운영 중 판매 발생 %', '판매발생비율', f1], ['판매 합계 (대)', '판매', v => d3.format(',')(v)], ['운영 팀·일당 판매', '운영당판매', f2], ['운영 인당 판매', '운영인당', f2],
       ['배정 팀·일당 판매', '배정당판매', f2], ['판매 발생 팀·일당 판매', '발생당판매', f2], ['인당 판매 (배정 기준)', '인당배정', f2], ['인당 판매 (판매 발생 기준)', '인당발생', f2], ['중앙값 (판매 발생)', '중앙값', f1],
       ['3대 이상 비율 % (판매 발생)', '삼대이상', f1], ['5대 이상 비율 % (판매 발생)', '오대이상', f1], ['하루 최대 (대)', '최대', v => String(v)], ['MPOS 현장 결제 비중 %', 'MPOS비중', f1], ['회원가입 완료 % (기재 건)', '회원가입율', f1], ['카카오 친구추가 % (기재 건)', '카카오율', f1],
       ['회원가입 항목 기재 비율 %', '기재비율', f1], ['복수 구매 건 비율 %', '복수구매', f1], ['기프트카드 / 판매 1대', '기프트', f2], ['프런트 패널 / 판매 1대', '패널', f2], ['흡연구역 판매 비중 %', '흡연구역비중', f1],
@@ -428,12 +444,12 @@
     const f2 = v => v == null ? '—' : d3.format('.2f')(v), f1 = v => v == null ? '—' : d3.format('.1f')(v), fi = v => v == null ? '—' : d3.format(',')(v);
     $('ni-month').textContent = mlabel(m.월); $('ni-range').textContent = '야간 운영은 ' + md(m.시작) + '~' + md(m.끝) + ' (' + N.일수 + '일, ' + h(N.활동시작) + '~' + h(N.활동종료) + ')이고, 주간 수치도 같은 날짜 범위만 셉니다.';
     $('ni-k1').textContent = fi(N.판매); $('ni-k1b').textContent = f1(m.야간비중); $('ni-k1c').textContent = f1(N.판매 / N.일수);
-    $('ni-k2').textContent = f2(N.팀일당판매); $('ni-k2b').textContent = f2(Dd.팀일당판매); $('ni-k2c').textContent = fi(N.판매발생팀일); $('ni-k2d').textContent = f1(N.하루팀수);
+    $('ni-k2').textContent = f2(N.운영당판매); $('ni-k2b').textContent = f2(Dd.운영당판매); $('ni-k2c').textContent = fi(N.운영팀일); $('ni-k2d').textContent = f1(N.하루팀수);
     $('ni-k3').textContent = f2(N.시간당판매); $('ni-k3b').textContent = f2(Dd.시간당판매); $('ni-k3c').textContent = f1(N.활동시간); $('ni-k3d').textContent = f1(Dd.활동시간);
     $('ni-k4').textContent = f1(N.회원가입율); $('ni-k4b').textContent = f1(Dd.회원가입율); $('ni-k4c').textContent = f1(N.카카오율); $('ni-k4d').textContent = f1(Dd.카카오율);
     $('ni-k5').textContent = f1(N.복수구매); $('ni-k5b').textContent = f1(Dd.복수구매); $('ni-k5c').textContent = f2(N.기프트); $('ni-k5d').textContent = f2(Dd.기프트);
     const P = m.배정; $('ni-k6').textContent = P ? f1(P.판매발생비율) : '—'; $('ni-k6b').textContent = P ? fi(P.팀일) : '—'; $('ni-k6c').textContent = P ? f1(P.하루팀수) : '—'; $('ni-k6d').textContent = P ? f2(P.배정당판매) : '—';
-    const rows = [['판매 합계 (대)', '판매', fi], ['판매 건수', '건수', fi], ['매출 (원)', '매출', fi], ['운영 일수', '일수', fi], ['판매 발생 팀·일', '판매발생팀일', fi], ['하루 판매 팀 수', '하루팀수', f1],
+    const rows = [['판매 합계 (대)', '판매', fi], ['판매 건수', '건수', fi], ['매출 (원)', '매출', fi], ['운영 일수', '일수', fi], ['운영 팀·일 (판매 데이터에 기록)', '운영팀일', fi], ['하루 운영 팀 수', '하루팀수', f1], ['운영 팀·일당 판매', '운영당판매', f2], ['운영 중 판매 발생 %', '운영중판매발생', f1], ['판매 발생 팀·일', '판매발생팀일', fi],
       ['팀·일당 판매', '팀일당판매', f2], ['인당 판매 (2인 기준)', '인당판매', f2], ['활동 시간 (시간)', '활동시간', f1], ['시간당 판매 (팀)', '시간당판매', f2], ['활동 시작', '활동시작', h], ['활동 종료', '활동종료', h], ['첫 판매', '첫판매', h], ['마지막 판매', '마지막판매', h],
       ['중앙값', '중앙값', f1], ['5대 이상 팀·일 %', '오대이상', f1], ['하루 최대 (대)', '최대', String], ['MPOS 현장 결제 비중 %', 'MPOS비중', f1], ['회원가입 완료 % (기재 건)', '회원가입율', f1], ['카카오 친구추가 % (기재 건)', '카카오율', f1], ['회원가입 항목 기재 비율 %', '기재비율', f1],
       ['복수 구매 건 비율 %', '복수구매', f1], ['기프트카드 / 판매 1대', '기프트', f2], ['프런트 패널 / 판매 1대', '패널', f2], ['흡연구역 판매 비중 %', '흡연구역비중', f1]];
@@ -443,7 +459,7 @@
     const bd = m.배정일별 || {}; dash.set('ni_day', (m.일별 || []).map(r => ({ ...r, 배정: bd[r.일자] ? bd[r.일자].배정 : null, 배정당: bd[r.일자] && bd[r.일자].배정 ? r.야간판매 / bd[r.일자].배정 : null })).reverse()); dash.set('ni_hour', m.시간대별 || []);
     const pl = []; (m.배정지점별 || []).forEach(r => pl.push({ 구분: '지점', 항목: r.지점, ...r })); (m.배정신규기존 || []).forEach(r => pl.push({ 구분: '시작점포', 항목: r.구분 + ' 점포', ...r })); dash.set('ni_plan', pl);
     const sh = []; (m.점포유형 || []).forEach(r => sh.push({ 구분: '점포 유형', 항목: r.구분, 야간: r.야간, 야간비중: r.야간비중, 주간비중: r.주간비중 })); (m.브랜드 || []).forEach(r => sh.push({ 구분: '브랜드', 항목: r.브랜드, 야간: r.야간, 야간비중: r.야간비중, 주간비중: r.주간비중 })); (m.색상 || []).forEach(r => sh.push({ 구분: '색상', 항목: r.색상, 야간: r.야간, 야간비중: r.야간비중, 주간비중: r.주간비중 }));
-    dash.set('ni_share', sh); dash.set('ni_team', m.배정팀별 || m.팀별 || []); dash.set('ni_store', m.점포상위 || []); const bds = {}; (m.배정분포 || []).forEach(r => bds[r.판매] = r.야간); dash.set('ni_dist', (m.분포 || []).map(r => ({ ...r, 배정: bds[r.판매] })));
+    dash.set('ni_share', sh); dash.set('ni_team', (m.배정팀별 || m.팀별 || []).map(r => ({ ...r, 운영일: (m.팀별 || []).find(x => x.팀번호 === r.팀번호)?.운영일 }))); dash.set('ni_store', m.점포상위 || []); const bds = {}; (m.배정분포 || []).forEach(r => bds[r.판매] = r.야간); dash.set('ni_dist', (m.분포 || []).map(r => ({ ...r, 배정: bds[r.판매] })));
   }
   function showPanel() {
     const id = (location.hash || '#overview').slice(1);

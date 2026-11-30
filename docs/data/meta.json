@@ -101,7 +101,7 @@
    "월": 8,
    "파일": "2026 Aug. Ploom Agent Activity Daily Report_0831.xlsx",
    "기준일": "2026-08-31",
-   "판매": 2532,
+   "판매": 2529,
    "일수": 19
   },
   {
@@ -109,7 +109,7 @@
    "월": 9,
    "파일": "2026 Sep. Ploom Agent Activity Daily Report_0930.xlsx",
    "기준일": "2026-09-30",
-   "판매": 5008,
+   "판매": 5006,
    "일수": 19
   },
   {
@@ -125,11 +125,11 @@
    "월": 11,
    "파일": "2026 Nov. Ploom Agent Activity Daily Report_1127.xlsx",
    "기준일": "2026-11-27",
-   "판매": 5245,
+   "판매": 4711,
    "일수": 19
   }
  ],
- "updated": "2026-11-30 18:22",
+ "updated": "2026-11-30 19:03",
  "latest": "2026-11-27",
  "latest_file": "2026 Nov. Ploom Agent Activity Daily Report_1127.xlsx"
 }

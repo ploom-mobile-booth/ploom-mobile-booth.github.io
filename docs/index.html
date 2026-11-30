@@ -93,9 +93,17 @@
       <div class="card"><h3>주별 점포·일당 판매 (대)</h3><div class="chart" data-draw="line" data-source="m_week" data-x="주" data-y="점포일당" data-xfmt="date" data-fmt=".2f"></div></div>
     </div>
     <div class="card" style="margin-top:var(--cds-gap-md)"><h3>요일 × 시간대 판매 (하루 평균, 대)</h3><div data-draw="heat" data-source="m_heat" data-row="요일" data-col="시간" data-value="일평균"></div></div>
+    <div class="card" style="margin-top:var(--cds-gap-md)"><h3>월별 포스트 리포트 지표</h3>
+      <div class="tw"><table data-source="p_month"><thead><tr><th data-field="월">월</th><th data-field="기간">운영 기간</th><th class="n" data-field="일수">영업일</th><th class="n" data-field="팀수">팀 수</th><th class="n" data-field="팀일">팀·일</th><th class="n" data-field="점포일">진행 점포·일</th><th class="n" data-field="목표">목표</th><th class="n" data-field="판매">판매</th><th class="n" data-field="달성률">달성 %</th><th class="n" data-field="일평균">일평균</th><th class="n" data-field="일목표">일 목표</th><th class="n" data-field="점포일당">점포·일당</th><th class="n" data-field="팀일당">팀·일당</th><th class="n" data-field="판매점포일">판매 점포·일</th><th class="n" data-field="판매점포비율">판매 점포 %</th><th class="n" data-field="MPOS">MPOS</th><th class="n" data-field="MPOS일평균">MPOS 일평균</th><th class="n" data-field="CVS">CVS</th><th class="n" data-field="CVS일평균">CVS 일평균</th><th class="n" data-field="흡연구역">흡연구역 판매</th><th class="n" data-field="점포">점포 판매</th><th class="n" data-field="건수">판매 건수</th><th class="n" data-field="회원가입률">회원가입 %</th><th class="n" data-field="카카오율">카카오 %</th></tr></thead>
+      <tbody data-draw="tbl" data-limit="0" data-cols="월,기간,일수,팀수,팀일,점포일,목표,판매,달성률,일평균,일목표,점포일당,팀일당,판매점포일,판매점포비율,MPOS,MPOS일평균,CVS,CVS일평균,흡연구역,점포,건수,회원가입률,카카오율" data-fmts=",,,,,,,,.1f,.1f,.1f,.2f,.2f,,.1f,,.1f,,.1f,,,,.1f,.1f"></tbody></table></div>
+      <p class="note">월말 포스트 리포트에 쓰는 지표를 한 줄로 모았습니다. 목표는 scripts/convert.py 의 TARGETS 에 손으로 넣는 값이고, 팀·일은 스케줄 탭의 하루 팀 수 × 영업일, 판매 점포·일은 진행 점포 탭에서 판매가 1대 이상 있었던 점포·일입니다. 투입 인원 수와 비용은 보고용 리포트에 없어 넣지 않았습니다.</p></div>
+    <div class="card" style="margin-top:var(--cds-gap-md)"><h3>주차별 요약</h3>
+      <div class="tw"><table data-source="p_week"><thead><tr><th data-field="월">월</th><th data-field="주차">주차</th><th data-field="기간">기간</th><th class="n" data-field="일수">영업일</th><th class="n" data-field="판매">판매</th><th class="n" data-field="일평균">일평균</th><th class="n" data-field="일목표">일 목표</th><th class="n" data-field="목표대비">일 목표 대비 %</th><th class="n" data-field="점포일">진행 점포·일</th><th class="n" data-field="점포일당">점포·일당</th><th class="n" data-field="방문자">방문자</th><th class="n" data-field="전환율">전환 %</th></tr></thead>
+      <tbody data-draw="tbl" data-cols="월,주차,기간,일수,판매,일평균,일목표,목표대비,점포일,점포일당,방문자,전환율" data-fmts=",,,,,.1f,.1f,.1f,,.2f,,.1f"></tbody></table></div>
+      <p class="note">월요일 시작 주를 그 달 안에서 1주차부터 셉니다. 일 목표 = 월 목표 ÷ 영업일.</p></div>
     <div class="card" style="margin-top:var(--cds-gap-md)"><h3>일별 요약</h3>
-      <div class="tw"><table data-source="m_daily"><thead><tr><th data-field="일자">일자</th><th data-field="요일">요일</th><th class="n" data-field="판매">판매</th><th class="n" data-field="방문자">방문자</th><th class="n" data-field="전환율">전환 %</th><th class="n" data-field="점포일">진행 점포</th><th class="n" data-field="점포일당">점포당</th><th class="n" data-field="미판매">미판매 점포</th><th class="n" data-field="회원가입">회원가입</th><th class="n" data-field="카카오">카카오</th><th class="n" data-field="기프트카드">기프트카드</th></tr></thead>
-      <tbody data-draw="tbl" data-cols="일자,요일,판매,방문자,전환율,점포일,점포일당,미판매,회원가입,카카오,기프트카드" data-fmts=",,,,.1f,,.2f,,,,"></tbody></table></div></div>
+      <div class="tw"><table data-source="m_daily"><thead><tr><th data-field="일자">일자</th><th data-field="요일">요일</th><th class="n" data-field="판매">판매</th><th class="n" data-field="일목표">일 목표</th><th class="n" data-field="목표달성">달성 %</th><th class="n" data-field="방문자">방문자</th><th class="n" data-field="전환율">전환 %</th><th class="n" data-field="점포일">진행 점포</th><th class="n" data-field="점포일당">점포당</th><th class="n" data-field="미판매">미판매 점포</th><th class="n" data-field="회원가입">회원가입</th><th class="n" data-field="카카오">카카오</th><th class="n" data-field="기프트카드">기프트카드</th></tr></thead>
+      <tbody data-draw="tbl" data-cols="일자,요일,판매,일목표,목표달성,방문자,전환율,점포일,점포일당,미판매,회원가입,카카오,기프트카드" data-fmts=",,,.1f,.1f,,.1f,,.2f,,,,"></tbody></table></div></div>
   </div>
 
   <!-- 점포 -->
@@ -199,8 +207,8 @@
         <div class="chart" data-draw="line" data-source="f_reg" data-x="월" data-y="값" data-series="지표" data-order="웹 회원가입,카카오 구독" data-fmt=".1f"></div></div>
     </div>
     <div class="card" style="margin-top:var(--cds-gap-md)"><h3>월별 퍼널 표</h3>
-      <div class="tw"><table data-source="f_month"><thead><tr><th data-field="월">월</th><th class="n" data-field="접촉">접촉</th><th class="n" data-field="응대">1:1 응대</th><th class="n" data-field="응대율">응대율 %</th><th class="n" data-field="판매">판매</th><th class="n" data-field="응대구매율">응대→구매 %</th><th class="n" data-field="접촉구매율">접촉→구매 %</th><th class="n" data-field="시용">시용</th><th class="n" data-field="웹가입">웹 가입</th><th class="n" data-field="웹가입율">웹 가입 %</th><th class="n" data-field="카카오">카카오</th><th class="n" data-field="카카오율">카카오 %</th><th class="n" data-field="프로모터">프로모터</th><th class="n" data-field="운영일">운영일</th><th class="n" data-field="일당시간">일당 시간</th></tr></thead>
-      <tbody data-draw="tbl" data-cols="월,접촉,응대,응대율,판매,응대구매율,접촉구매율,시용,웹가입,웹가입율,카카오,카카오율,프로모터,운영일,일당시간" data-fmts=",,,.1f,,.1f,.2f,,,.1f,,.1f,,,.1f"></tbody></table></div>
+      <div class="tw"><table data-source="f_month"><thead><tr><th data-field="월">월</th><th class="n" data-field="접촉">접촉</th><th class="n" data-field="응대">1:1 응대</th><th class="n" data-field="응대율">응대율 %</th><th class="n" data-field="팀일">팀·일</th><th class="n" data-field="팀당접촉">팀당 일 접촉</th><th class="n" data-field="팀당응대">팀당 일 응대</th><th class="n" data-field="판매">판매</th><th class="n" data-field="응대구매율">응대→구매 %</th><th class="n" data-field="접촉구매율">접촉→구매 %</th><th class="n" data-field="시용">시용</th><th class="n" data-field="웹가입">웹 가입</th><th class="n" data-field="웹가입율">웹 가입 %</th><th class="n" data-field="카카오">카카오</th><th class="n" data-field="카카오율">카카오 %</th><th class="n" data-field="프로모터">프로모터</th><th class="n" data-field="운영일">운영일</th><th class="n" data-field="일당시간">일당 시간</th></tr></thead>
+      <tbody data-draw="tbl" data-cols="월,접촉,응대,응대율,팀일,팀당접촉,팀당응대,판매,응대구매율,접촉구매율,시용,웹가입,웹가입율,카카오,카카오율,프로모터,운영일,일당시간" data-fmts=",,,.1f,,.1f,.1f,,.1f,.2f,,,.1f,,.1f,,,.1f"></tbody></table></div>
       <p class="note">시트의 "execution spots"는 팀 수와 같아 실제 방문 점포 수가 아닙니다. 방문 점포 수는 점포 메뉴의 진행 점포·일을 보세요.</p></div>
     <div class="card" style="margin-top:var(--cds-gap-md)"><h3>올해 · 작년 같은 달 비교 (응대율 %)</h3><div class="legend" data-source="f_cmp"><span><i data-c="0"></i>올해</span><span><i data-c="1"></i>작년</span></div><div class="chart" data-draw="line" data-source="f_cmp" data-x="월" data-y="값" data-series="연도" data-order="올해,작년" data-fmt=".1f"></div></div>
 
@@ -224,7 +232,7 @@
     <p class="note" style="margin-bottom:var(--cds-gap-md)" id="ni-note">보고용 리포트 판매 데이터 탭의 주간/야간 열로 만든 비교입니다. 위 필터와 무관하게 <span id="ni-month">—</span> 자료를 보여 줍니다(월 필터로 달만 고를 수 있음). <span id="ni-range"></span></p>
     <div class="kpis">
       <div class="kpi"><div class="k">야간 판매</div><div class="v"><span id="ni-k1">—</span><span class="u">대</span></div><div class="s">같은 기간 전체의 <span id="ni-k1b">—</span>% · 하루 평균 <span id="ni-k1c">—</span>대</div><div class="ic o"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></div></div>
-      <div class="kpi"><div class="k">야간 팀·일당 판매</div><div class="v"><span id="ni-k2">—</span><span class="u">대</span></div><div class="s">주간 <span id="ni-k2b">—</span>대 · 판매 발생 팀·일 <span id="ni-k2c">—</span>개 (하루 <span id="ni-k2d">—</span>팀)</div><div class="ic g"><svg viewBox="0 0 24 24"><path d="M4 17l5-6 4 4 7-8"/><path d="M16 7h4v4"/></svg></div></div>
+      <div class="kpi"><div class="k">야간 운영 팀·일당 판매</div><div class="v"><span id="ni-k2">—</span><span class="u">대</span></div><div class="s">주간 <span id="ni-k2b">—</span>대 · 운영 팀·일 <span id="ni-k2c">—</span>개 (하루 <span id="ni-k2d">—</span>팀)</div><div class="ic g"><svg viewBox="0 0 24 24"><path d="M4 17l5-6 4 4 7-8"/><path d="M16 7h4v4"/></svg></div></div>
       <div class="kpi"><div class="k">시간당 판매 (팀 기준)</div><div class="v"><span id="ni-k3">—</span><span class="u">대</span></div><div class="s">주간 <span id="ni-k3b">—</span>대 · 야간 <span id="ni-k3c">—</span>시간 / 주간 <span id="ni-k3d">—</span>시간 활동</div><div class="ic b"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></div></div>
       <div class="kpi"><div class="k">회원가입 (기재 건 기준)</div><div class="v"><span id="ni-k4">—</span><span class="u">%</span></div><div class="s">주간 <span id="ni-k4b">—</span>% · 카카오 야간 <span id="ni-k4c">—</span>% / 주간 <span id="ni-k4d">—</span>%</div><div class="ic p"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></div></div>
       <div class="kpi"><div class="k">복수 구매 건 비율</div><div class="v"><span id="ni-k5">—</span><span class="u">%</span></div><div class="s">주간 <span id="ni-k5b">—</span>% · 기프트카드/판매 야간 <span id="ni-k5c">—</span> / 주간 <span id="ni-k5d">—</span></div><div class="ic o"><svg viewBox="0 0 24 24"><path d="M6 7h12l1 13H5z"/><path d="M9 7V5a3 3 0 0 1 6 0v2"/></svg></div></div>
@@ -233,7 +241,7 @@
     <div class="grid2" style="margin-top:var(--cds-gap-md)">
       <div class="card"><h3>야간 · 주간 지표 비교 (같은 기간)</h3>
         <div class="tw"><table data-source="ni_main"><thead><tr><th data-field="지표">지표</th><th data-field="야간">야간</th><th data-field="주간">주간</th></tr></thead><tbody data-draw="tbl" data-limit="0" data-cols="지표,야간,주간" data-fmts=",,"></tbody></table></div>
-        <p class="note">"판매 발생 팀·일"은 그날 1대 이상 판 팀·일이고, 주간도 같은 기준으로 맞췄습니다. 인당은 2인 팀 기준. 배정 기준 수치는 야간 방문 계획표(야간 세일즈 스케줄 탭)의 배정 팀·일로 계산했고, 계획표가 운영 전 판이라 실제 투입과 다를 수 있습니다.</p></div>
+        <p class="note">"운영 팀·일"은 판매 데이터 탭에 그 팀·일 줄이 있는 경우(판매 0이어도 활동 기록이 있으면 포함), "판매 발생 팀·일"은 그날 1대 이상 판 팀·일입니다. 주간도 같은 기준입니다. 인당은 2인 팀 기준. 배정 기준 수치는 야간 방문 계획표(야간 세일즈 스케줄 탭)의 배정 팀·일로 계산했고, 계획표가 운영 전 판이라 실제 투입과 다를 수 있습니다.</p></div>
       <div class="card"><h3>일별 야간 판매</h3>
         <div class="tw"><table data-source="ni_day"><thead><tr><th data-field="일자">일자</th><th class="n" data-field="야간판매">야간 판매</th><th class="n" data-field="배정">배정 팀</th><th class="n" data-field="야간팀">판매 팀</th><th class="n" data-field="야간팀당">판매 팀당</th><th class="n" data-field="배정당">배정 팀당</th><th class="n" data-field="주간판매">주간 판매</th><th class="n" data-field="야간비중">야간 비중 %</th></tr></thead><tbody data-draw="tbl" data-limit="0" data-cols="일자,야간판매,배정,야간팀,야간팀당,배정당,주간판매,야간비중" data-fmts=",,,,.2f,.2f,,.1f"></tbody></table></div></div>
     </div>
@@ -245,7 +253,7 @@
     </div>
     <div class="grid2" style="margin-top:var(--cds-gap-md)">
       <div class="card"><h3>야간 팀별 (판매 순)</h3>
-        <div class="tw"><table data-source="ni_team"><thead><tr><th class="n" data-field="팀번호">팀</th><th data-field="지점">지점</th><th class="n" data-field="배정일">배정일</th><th class="n" data-field="판매발생일">판매 발생일</th><th class="n" data-field="판매">판매</th><th class="n" data-field="배정당">배정일당</th><th class="n" data-field="최대">하루 최대</th></tr></thead><tbody data-draw="tbl" data-cols="팀번호,지점,배정일,판매발생일,판매,배정당,최대" data-fmts=",,,,,.2f,"></tbody></table></div></div>
+        <div class="tw"><table data-source="ni_team"><thead><tr><th class="n" data-field="팀번호">팀</th><th data-field="지점">지점</th><th class="n" data-field="배정일">배정일</th><th class="n" data-field="운영일">운영일</th><th class="n" data-field="판매발생일">판매 발생일</th><th class="n" data-field="판매">판매</th><th class="n" data-field="배정당">배정일당</th><th class="n" data-field="최대">하루 최대</th></tr></thead><tbody data-draw="tbl" data-cols="팀번호,지점,배정일,운영일,판매발생일,판매,배정당,최대" data-fmts=",,,,,,.2f,"></tbody></table></div></div>
       <div class="card"><h3>야간 판매 상위 점포</h3>
         <div class="tw"><table data-source="ni_store"><thead><tr><th data-field="점포">점포</th><th data-field="브랜드">브랜드</th><th data-field="구분">구분</th><th class="n" data-field="판매">판매</th></tr></thead><tbody data-draw="tbl" data-cols="점포,브랜드,구분,판매" data-fmts=",,,"></tbody></table></div></div>
     </div>
@@ -263,14 +271,14 @@
       <div class="kpi"><div class="k">배정 팀·일당 판매</div><div class="v"><span id="so-k1">—</span><span class="u">대</span></div><div class="s">2인 팀 <span id="so-k1b">—</span>대 · 1인은 2인의 <span id="so-k1c">—</span>%</div><div class="ic o"><svg viewBox="0 0 24 24"><path d="M4 17l5-6 4 4 7-8"/><path d="M16 7h4v4"/></svg></div></div>
       <div class="kpi"><div class="k">인당 판매</div><div class="v"><span id="so-k2">—</span><span class="u">대</span></div><div class="s">2인 팀 인당 <span id="so-k2b">—</span>대 · 1인이 <span id="so-k2c">—</span>% 높음</div><div class="ic g"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></div></div>
       <div class="kpi"><div class="k">1인 배정 팀·일</div><div class="v"><span id="so-k3">—</span><span class="u">팀·일</span></div><div class="s">전체 배정의 <span id="so-k3b">—</span>% · 1인 팀 <span id="so-k3c">—</span>개</div><div class="ic p"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg></div></div>
-      <div class="kpi"><div class="k">판매 발생 팀·일 비율</div><div class="v"><span id="so-k4">—</span><span class="u">%</span></div><div class="s">2인 팀 <span id="so-k4b">—</span>% · 하루 5대 이상 1인 <span id="so-k4c">—</span>% / 2인 <span id="so-k4d">—</span>%</div><div class="ic b"><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg></div></div>
+      <div class="kpi"><div class="k">운영 중 판매 발생 비율</div><div class="v"><span id="so-k4">—</span><span class="u">%</span></div><div class="s">2인 팀 <span id="so-k4b">—</span>% · 하루 5대 이상 1인 <span id="so-k4c">—</span>% / 2인 <span id="so-k4d">—</span>%</div><div class="ic b"><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg></div></div>
       <div class="kpi"><div class="k">회원가입 (기재 건 기준)</div><div class="v"><span id="so-k5">—</span><span class="u">%</span></div><div class="s">2인 팀 <span id="so-k5b">—</span>% · 기재 비율 1인 <span id="so-k5c">—</span>% / 2인 <span id="so-k5d">—</span>%</div><div class="ic o"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></div></div>
       <div class="kpi"><div class="k">오후(13시~) 판매 비중</div><div class="v"><span id="so-k6">—</span><span class="u">%</span></div><div class="s">2인 팀 <span id="so-k6b">—</span>% · 마지막 판매 1인 <span id="so-k6c">—</span> / 2인 <span id="so-k6d">—</span></div><div class="ic g"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></div></div>
     </div>
     <div class="grid2" style="margin-top:var(--cds-gap-md)">
       <div class="card"><h3>지표별 비교</h3>
         <div class="tw"><table data-source="so_main"><thead><tr><th data-field="지표">지표</th><th data-field="1인">1인 팀</th><th data-field="2인">2인 팀</th></tr></thead><tbody data-draw="tbl" data-limit="0" data-cols="지표,1인,2인" data-fmts=",,"></tbody></table></div>
-        <p class="note">"배정 팀·일"은 스케줄 탭에 배정된 팀·일(당일 미운영 포함), "판매 발생 팀·일"은 그날 1대 이상 판 팀·일입니다.</p></div>
+        <p class="note">"배정 팀·일"은 스케줄 탭에 배정된 팀·일, "운영 팀·일"은 판매 데이터 탭에 그 팀·일 줄이 있는 경우(판매 0이어도 활동 기록이 있으면 포함), "판매 발생 팀·일"은 그날 1대 이상 판 팀·일입니다.</p></div>
       <div>
         <div class="card"><h3>같은 인원으로 환산하면</h3>
           <div class="tw"><table data-source="so_calc"><thead><tr><th data-field="시나리오">시나리오</th><th class="n" data-field="판매">하루 기대 판매</th><th class="n" data-field="인당">인당 판매</th><th class="n" data-field="비율">2인 팀 1개 대비 %</th></tr></thead><tbody data-draw="tbl" data-limit="0" data-cols="시나리오,판매,인당,비율" data-fmts=",.2f,.2f,.1f"></tbody></table></div></div>
@@ -453,6 +461,6 @@
 </div>
 
 <script src="dash.js?v=3"></script>
-<script src="app.js?v=35"></script>
+<script src="app.js?v=37"></script>
 </body>
 </html>

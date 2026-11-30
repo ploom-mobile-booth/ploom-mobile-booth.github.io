@@ -172,8 +172,9 @@ def conv_sales(wb):
     for r in rows_of(ws, col, h):
         d = kdate(r.get("일자"))
         if not d: continue
+        if not s(r.get("수량")) and not s(r.get("경로")) and not s(r.get("색상")): continue   # 판매 없이 활동만 한 팀·일 줄 (11월부터 있음)
         out.append([d, hour(r.get("시간")), kind(r.get("구분")) if "구분" in col else None, code_of(r.get("코드"), r.get("점포명")), brand_by_code(r.get("코드"), brand(r.get("브랜드"))), s(r.get("점포명")) or None,
-                    route(r.get("경로")), color(r.get("색상")), num(r.get("수량"), 1) or 1,
+                    route(r.get("경로")), color(r.get("색상")), num(r.get("수량"), 1),   # 수량 0(환불)은 0, 빈 칸은 1
                     yn(r.get("회원가입"), "완료", "미완료") if "회원가입" in col else None, yn(r.get("카카오"), "완료", "미완료") if "카카오" in col else None,
                     num(r.get("기프트카드"), 0) if "기프트카드" in col else None, s(r.get("운영구분")) or None, *(panel_of(r.get("패널"), r.get("패널색상")) if "패널" in col else (None, None))])
     return out
@@ -266,6 +267,9 @@ def pack(cols, rows, dict_cols):
         packed.append([(enc[c].get(str(v)) if v is not None and v != "" else None) if c in enc else v for c, v in zip(cols, r)])
     return {"cols": cols, "dict": dicts, "rows": packed}
 
+# ---------- 월별 판매 목표 (포스트 리포트의 Target). 달이 바뀌면 여기에 추가한다. 모르면 None ----------
+TARGETS = {"2026-04": 5133, "2026-05": 5145, "2026-06": 5750, "2026-07": 3833, "2026-08": 3632, "2026-09": 5750, "2026-10": 4500, "2026-11": None}
+
 def save(name, obj):
     p = os.path.join(OUT, name); json.dump(obj, open(p, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     n = len(obj["rows"]) if isinstance(obj, dict) and "rows" in obj else len(obj)
@@ -286,6 +290,7 @@ for year, month, f, d in files:
     print(f"{ym} {os.path.basename(f)}: 일 {len(a)}, 판매 {len(b_)}건 {sum(r[8] for r in b_)}대, 점포일 {len(c)}, 차용 {len(e)}, 피드백 {len(g)}, 스케줄 {len(h)}")
 daily.sort(key=lambda r: r["일자"]); sales.sort(key=lambda r: (r[0], r[1] or 0))
 save("daily.json", daily)
+save("targets.json", TARGETS)
 save("sales.json", pack(SALES_COLS, sales, ["일자", "구분", "점포코드", "브랜드", "점포명", "경로", "색상", "운영구분", "패널색상"]))
 save("stores.json", pack(STORES_COLS, stores, ["일자", "시간대", "구분", "점포코드", "브랜드", "점포명"]))
 save("cvs.json", pack(CVS_COLS, cvs, ["일자", "점포코드", "브랜드", "점포명", "반납일"]))
