@@ -173,7 +173,7 @@
 
   <!-- 활동 퍼널 -->
   <div class="panel" id="p-funnel" hidden>
-    <p class="note" style="margin-bottom:var(--cds-gap-md)">위 줄은 보고용 리포트의 데일리 리포트 탭(방문자·판매·회원가입·카카오·개인정보·복수구매) 기준이고 연도·월 필터를 따릅니다. 아래 접촉·1:1 응대·응대율·시용·프로모터는 RRP Activation Data 시트에서만 와서, 다음 달 초에 받기 전까지는 자료가 있는 가장 최근 달을 보여 줍니다. 그때 판매·회원가입·카카오·운영일 타일은 고른 달의 보고용 리포트 값으로 채웁니다. 브랜드·구분 필터는 이 메뉴에 적용되지 않습니다. 응대 1건당 걸린 시간은 어느 자료에도 없어 넣지 못했습니다.</p>
+    <p class="note" style="margin-bottom:var(--cds-gap-md)">위 줄은 보고용 리포트의 데일리 리포트 탭(방문자·판매·회원가입·카카오·개인정보·복수구매) 기준이고 연도·월 필터를 따릅니다. 아래 접촉·1:1 응대·응대율·시용·프로모터는 RRP Activation Data 시트에서 오고(방문자는 데일리 리포트 방문자 합), 2026년 8월부터 원본 시트의 접촉이 방문자 수와 같게 적혀 있어 그 달들은 접촉을 방문자×1.5로 추정합니다. 응대율은 포스트 리포트와 같이 방문자 대비입니다. Activation 자료는 다음 달 초에 받기 전까지는 자료가 있는 가장 최근 달을 보여 줍니다. 그때 판매·회원가입·카카오·운영일 타일은 고른 달의 보고용 리포트 값으로 채웁니다. 브랜드·구분 필터는 이 메뉴에 적용되지 않습니다. 응대 1건당 걸린 시간은 어느 자료에도 없어 넣지 못했습니다.</p>
     <h3 style="margin-bottom:var(--cds-gap-sm)">보고용 리포트 기준 (<span id="fr-title">—</span>)</h3>
     <div class="kpis" style="margin-bottom:var(--cds-gap-md)">
       <div class="kpi"><div class="k">방문자</div><div class="v"><span data-draw="num" data-source="fr" data-field="방문자" data-row="0">—</span><span class="u">명</span></div><div class="s">데일리 리포트 탭 Visitor Count 합</div><div class="ic b"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.5"/><path d="M14.5 20a4.5 4.5 0 0 1 7 0"/></svg></div></div>
@@ -186,9 +186,10 @@
     <h3 style="margin-bottom:var(--cds-gap-sm)">RRP Activation Data 기준 (접촉·1:1 응대)</h3>
     <div class="hero"><div class="hero-top"><b id="fn-title">Agent Activity Funnel</b><span id="fn-sub"></span></div>
       <div class="hero-stats">
-        <div><div class="k">접촉 (소비자)</div><div class="v"><span data-draw="num" data-source="f_kpi" data-field="접촉" data-row="0">—</span><span class="u">명</span></div></div>
+        <div><div class="k">접촉 (전체) <span class="fn-tag" id="fn-ctag"></span></div><div class="v"><span data-draw="num" data-source="f_kpi" data-field="접촉" data-row="0">—</span><span class="u">명</span></div></div>
+        <div><div class="k">방문자 (부스)</div><div class="v"><span data-draw="num" data-source="f_kpi" data-field="방문자" data-row="0">—</span><span class="u">명</span></div></div>
         <div><div class="k">1:1 응대</div><div class="v"><span data-draw="num" data-source="f_kpi" data-field="응대" data-row="0">—</span><span class="u">명</span></div></div>
-        <div><div class="k">응대율 (접촉 대비)</div><div class="v"><span data-draw="num" data-source="f_kpi" data-field="응대율" data-row="0" data-fmt=".1f">—</span><span class="u">%</span></div></div>
+        <div><div class="k">응대율 (방문자 대비)</div><div class="v"><span data-draw="num" data-source="f_kpi" data-field="응대율" data-row="0" data-fmt=".1f">—</span><span class="u">%</span></div></div>
         <div><div class="k">구매율 (응대 대비)</div><div class="v"><span data-draw="num" data-source="f_kpi" data-field="응대구매율" data-row="0" data-fmt=".1f">—</span><span class="u">%</span></div></div>
       </div></div>
     <div class="kpis" id="fn-kpis">
@@ -200,15 +201,15 @@
     </div>
     <div class="grid2">
       <div class="card"><h3>퍼널 (명·대)</h3><div class="chart" data-draw="hbar" data-source="f_funnel" data-label="단계" data-value="값" data-sub="비율" data-subfmt=".1f" data-subunit="%"></div><p class="note">비율은 바로 앞 단계 대비. 가입은 판매 대비.</p></div>
-      <div class="card"><h3>월별 응대율·구매율 (%)</h3><div class="legend" data-source="f_rate"><span><i data-c="0"></i>응대율 (접촉 대비)</span><span><i data-c="1"></i>구매율 (응대 대비)</span><span><i data-c="2"></i>구매율 (접촉 대비)</span></div>
-        <div class="chart" data-draw="line" data-source="f_rate" data-x="월" data-y="값" data-series="지표" data-order="응대율 (접촉 대비),구매율 (응대 대비),구매율 (접촉 대비)" data-fmt=".1f"></div></div>
+      <div class="card"><h3>월별 응대율·구매율 (%)</h3><div class="legend" data-source="f_rate"><span><i data-c="0"></i>응대율 (방문자 대비)</span><span><i data-c="1"></i>구매율 (응대 대비)</span><span><i data-c="2"></i>구매율 (접촉 대비)</span></div>
+        <div class="chart" data-draw="line" data-source="f_rate" data-x="월" data-y="값" data-series="지표" data-order="응대율 (방문자 대비),구매율 (응대 대비),구매율 (접촉 대비)" data-fmt=".1f"></div></div>
       <div class="card"><h3>월별 1:1 응대·판매</h3><div class="legend" data-source="f_month"><span><i data-c="0"></i>1:1 응대</span><span><i data-c="1"></i>판매</span></div><div class="chart" data-draw="vbar" data-source="f_month" data-x="월" data-y="응대,판매" data-grouped="1"></div></div>
       <div class="card"><h3>월별 가입율 (판매 대비 %)</h3><div class="legend" data-source="f_reg"><span><i data-c="0"></i>웹 회원가입</span><span><i data-c="1"></i>카카오 구독</span></div>
         <div class="chart" data-draw="line" data-source="f_reg" data-x="월" data-y="값" data-series="지표" data-order="웹 회원가입,카카오 구독" data-fmt=".1f"></div></div>
     </div>
     <div class="card" style="margin-top:var(--cds-gap-md)"><h3>월별 퍼널 표</h3>
-      <div class="tw"><table data-source="f_month"><thead><tr><th data-field="월">월</th><th class="n" data-field="접촉">접촉</th><th class="n" data-field="응대">1:1 응대</th><th class="n" data-field="응대율">응대율 %</th><th class="n" data-field="팀일">팀·일</th><th class="n" data-field="팀당접촉">팀당 일 접촉</th><th class="n" data-field="팀당응대">팀당 일 응대</th><th class="n" data-field="판매">판매</th><th class="n" data-field="응대구매율">응대→구매 %</th><th class="n" data-field="접촉구매율">접촉→구매 %</th><th class="n" data-field="시용">시용</th><th class="n" data-field="웹가입">웹 가입</th><th class="n" data-field="웹가입율">웹 가입 %</th><th class="n" data-field="카카오">카카오</th><th class="n" data-field="카카오율">카카오 %</th><th class="n" data-field="프로모터">프로모터</th><th class="n" data-field="운영일">운영일</th><th class="n" data-field="일당시간">일당 시간</th></tr></thead>
-      <tbody data-draw="tbl" data-cols="월,접촉,응대,응대율,팀일,팀당접촉,팀당응대,판매,응대구매율,접촉구매율,시용,웹가입,웹가입율,카카오,카카오율,프로모터,운영일,일당시간" data-fmts=",,,.1f,,.1f,.1f,,.1f,.2f,,,.1f,,.1f,,,.1f"></tbody></table></div>
+      <div class="tw"><table data-source="f_month"><thead><tr><th data-field="월">월</th><th class="n" data-field="접촉">접촉 (전체)</th><th class="n" data-field="방문자">방문자</th><th class="n" data-field="응대">1:1 응대</th><th class="n" data-field="응대율">응대율 % (방문자)</th><th class="n" data-field="접촉응대율">응대율 % (접촉)</th><th class="n" data-field="팀일">팀·일</th><th class="n" data-field="팀당접촉">팀당 일 접촉</th><th class="n" data-field="팀당응대">팀당 일 응대</th><th class="n" data-field="판매">판매</th><th class="n" data-field="응대구매율">응대→구매 %</th><th class="n" data-field="접촉구매율">접촉→구매 %</th><th class="n" data-field="시용">시용</th><th class="n" data-field="웹가입">웹 가입</th><th class="n" data-field="웹가입율">웹 가입 %</th><th class="n" data-field="카카오">카카오</th><th class="n" data-field="카카오율">카카오 %</th><th class="n" data-field="프로모터">프로모터</th><th class="n" data-field="운영일">운영일</th><th class="n" data-field="일당시간">일당 시간</th></tr></thead>
+      <tbody data-draw="tbl" data-cols="월,접촉,방문자,응대,응대율,접촉응대율,팀일,팀당접촉,팀당응대,판매,응대구매율,접촉구매율,시용,웹가입,웹가입율,카카오,카카오율,프로모터,운영일,일당시간" data-fmts=",,,,.1f,.1f,,.1f,.1f,,.1f,.2f,,,.1f,,.1f,,,.1f"></tbody></table></div>
       <p class="note">시트의 "execution spots"는 팀 수와 같아 실제 방문 점포 수가 아닙니다. 방문 점포 수는 점포 메뉴의 진행 점포·일을 보세요.</p></div>
     <div class="card" style="margin-top:var(--cds-gap-md)"><h3>올해 · 작년 같은 달 비교 (응대율 %)</h3><div class="legend" data-source="f_cmp"><span><i data-c="0"></i>올해</span><span><i data-c="1"></i>작년</span></div><div class="chart" data-draw="line" data-source="f_cmp" data-x="월" data-y="값" data-series="연도" data-order="올해,작년" data-fmt=".1f"></div></div>
 
@@ -456,6 +457,6 @@
 </div>
 
 <script src="dash.js?v=3"></script>
-<script src="app.js?v=41"></script>
+<script src="app.js?v=43"></script>
 </body>
 </html>

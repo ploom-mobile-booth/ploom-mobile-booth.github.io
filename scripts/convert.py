@@ -356,6 +356,10 @@ def conv_activation():
         for k, src in KEY.items():
             v = R[src][i] if src in R and i < len(R[src]) else None
             o[k] = num(v, 0) if v not in (None, "") else 0
+        vis = sum((r.get("방문자") or 0) for r in daily if r["일자"][:7] == ym); o["방문자"] = vis or None
+        # 8월부터 원본의 "# of contacts (exposure)" 에 방문자 수가 그대로 들어가 있다(4~7월은 방문자의 1.5~1.57배). 방문자와 같으면 방문자×1.5 로 추정한다.
+        o["접촉원본"] = o["접촉"]; o["접촉추정"] = False
+        if vis and o["접촉"] and abs(o["접촉"] - vis) / vis < 0.05: o["접촉"] = round(vis * 1.5); o["접촉추정"] = True
         if o["접촉"] or o["판매"]: out.append(o)
     json.dump(out, open(os.path.join(OUT, "funnel.json"), "w", encoding="utf-8"), ensure_ascii=False)
     print(f"  funnel.json: {len(out)}달 ({os.path.basename(fs[-1])})")

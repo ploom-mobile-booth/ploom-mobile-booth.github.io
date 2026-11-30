@@ -208,8 +208,8 @@
       const last = months.filter(m => m <= want).pop() || months[months.length - 1];
       Fm = D.funnel.filter(r => r.월 === last); fallback = (F.month ? mlabel(F.month) : F.year + '년') + ' RRP Activation 자료는 아직 없어 ' + parseInt(last.slice(5, 7)) + '월 자료를 보여 줍니다 · ';
     }
-    const agg = g => { const o = { 접촉: sum(g, r => r.접촉), 응대: sum(g, r => r.응대), 판매: sum(g, r => r.판매), 시용: sum(g, r => r.시용), 웹가입: sum(g, r => r.웹가입), 카카오: sum(g, r => r.카카오), 운영일: sum(g, r => r.운영일), 근무시간: sum(g, r => r.근무시간), 프로모터: g.length ? r1(sum(g, r => r.프로모터) / g.length) : null };
-      o.응대율 = pct(o.응대, o.접촉); o.응대구매율 = pct(o.판매, o.응대); o.접촉구매율 = o.접촉 ? r2(o.판매 / o.접촉 * 100) : null; o.웹가입율 = pct(o.웹가입, o.판매); o.카카오율 = pct(o.카카오, o.판매); o.시용율 = pct(o.시용, o.판매); o.일당시간 = o.운영일 ? r1(o.근무시간 / o.운영일) : null; return o; };
+    const agg = g => { const o = { 접촉: sum(g, r => r.접촉), 방문자: g.some(r => r.방문자) ? sum(g, r => r.방문자) : null, 접촉추정: g.some(r => r.접촉추정), 응대: sum(g, r => r.응대), 판매: sum(g, r => r.판매), 시용: sum(g, r => r.시용), 웹가입: sum(g, r => r.웹가입), 카카오: sum(g, r => r.카카오), 운영일: sum(g, r => r.운영일), 근무시간: sum(g, r => r.근무시간), 프로모터: g.length ? r1(sum(g, r => r.프로모터) / g.length) : null };
+      o.응대율 = o.방문자 ? pct(o.응대, o.방문자) : pct(o.응대, o.접촉); o.접촉응대율 = pct(o.응대, o.접촉); o.응대구매율 = pct(o.판매, o.응대); o.접촉구매율 = o.접촉 ? r2(o.판매 / o.접촉 * 100) : null; o.방문자구매율 = o.방문자 ? r2(o.판매 / o.방문자 * 100) : null; o.접촉배수 = (o.접촉 && o.방문자) ? r2(o.접촉 / o.방문자) : null; o.웹가입율 = pct(o.웹가입, o.판매); o.카카오율 = pct(o.카카오, o.판매); o.시용율 = pct(o.시용, o.판매); o.일당시간 = o.운영일 ? r1(o.근무시간 / o.운영일) : null; return o; };
     const k = agg(Fm);
     if (fallback && FR) {
       // 프로모터 = 하루 팀 수 × 2 − 1인 팀 수 (스케줄 탭), 하루 시간 = 판매 데이터 탭의 팀·일 활동 시작~종료 평균 (변환 때 meta 에 저장)
@@ -222,14 +222,15 @@
     const tagOf = i => fallback ? (i <= 2 ? (F.month ? mlabel(F.month) : F.year + '년') + ' 리포트 기준' : i === 3 ? 'Activation 자료 없음' : (F.month ? mlabel(F.month) : F.year + '년') + ' 리포트 기준 (스케줄 탭 계산)') : '';
     document.querySelectorAll('#fn-kpis .fn-tag').forEach((el, i) => { el.textContent = tagOf(i); }); const vb = $('fn-vs'); if (vb) vb.textContent = fallback ? '방문자 대비' : '접촉 대비';
     const ym = m => m.slice(0, 4) + '년 ' + parseInt(m.slice(5, 7)) + '월';
-    $('fn-sub').textContent = Fm.length ? fallback + ym(Fm[0].월) + ' ~ ' + ym(Fm[Fm.length - 1].월) + ' · RRP Activation Data 기준' : '해당 기간 자료 없음';
-    dash.set('f_funnel', [{ 단계: '접촉 (노출)', 값: k.접촉, 비율: null }, { 단계: '1:1 응대', 값: k.응대, 비율: k.응대율 }, { 단계: '판매', 값: k.판매, 비율: k.응대구매율 }, { 단계: '웹 회원가입', 값: k.웹가입, 비율: k.웹가입율 }, { 단계: '카카오 구독', 값: k.카카오, 비율: k.카카오율 }]);
+    $('fn-sub').textContent = Fm.length ? fallback + ym(Fm[0].월) + ' ~ ' + ym(Fm[Fm.length - 1].월) + ' · RRP Activation Data 기준' + (k.접촉추정 ? ' · 접촉은 방문자×1.5 추정' : '') : '해당 기간 자료 없음';
+    const ct = $('fn-ctag'); if (ct) ct.textContent = k.접촉추정 ? '추정' : '';
+    dash.set('f_funnel', [{ 단계: '접촉 (노출)', 값: k.접촉, 비율: null }, { 단계: '방문자 (부스)', 값: k.방문자, 비율: k.접촉 && k.방문자 ? r1(k.방문자 / k.접촉 * 100) : null }, { 단계: '1:1 응대', 값: k.응대, 비율: k.응대율 }, { 단계: '판매', 값: k.판매, 비율: k.응대구매율 }, { 단계: '웹 회원가입', 값: k.웹가입, 비율: k.웹가입율 }, { 단계: '카카오 구독', 값: k.카카오, 비율: k.카카오율 }]);
     const teamDays = m => { const sc = D.sched.filter(r => r.팀 && r.월 === m); const days = group(sc, r => r.일자); return [...days.values()].reduce((a, x) => a + uniq(x, r => r.팀), 0); };
     const mrows = Fm.map(r => { const o = Object.assign({ 월: mlabel(r.월) }, agg([r])); const td = teamDays(r.월); o.팀일 = td || null; o.팀당접촉 = td ? r1(o.접촉 / td) : null; o.팀당응대 = td ? r1(o.응대 / td) : null; return o; }); dash.set('f_month', mrows);
-    const rate = [], reg = []; mrows.forEach(m => { rate.push({ 월: m.월, 지표: '응대율 (접촉 대비)', 값: m.응대율 }); rate.push({ 월: m.월, 지표: '구매율 (응대 대비)', 값: m.응대구매율 }); rate.push({ 월: m.월, 지표: '구매율 (접촉 대비)', 값: m.접촉구매율 }); reg.push({ 월: m.월, 지표: '웹 회원가입', 값: m.웹가입율 }); reg.push({ 월: m.월, 지표: '카카오 구독', 값: m.카카오율 }); });
+    const rate = [], reg = []; mrows.forEach(m => { rate.push({ 월: m.월, 지표: '응대율 (방문자 대비)', 값: m.응대율 }); rate.push({ 월: m.월, 지표: '구매율 (응대 대비)', 값: m.응대구매율 }); rate.push({ 월: m.월, 지표: '구매율 (접촉 대비)', 값: m.접촉구매율 }); reg.push({ 월: m.월, 지표: '웹 회원가입', 값: m.웹가입율 }); reg.push({ 월: m.월, 지표: '카카오 구독', 값: m.카카오율 }); });
     dash.set('f_rate', rate); dash.set('f_reg', reg);
     const years = [...new Set(D.funnel.map(r => r.월.slice(0, 4)))].sort(); const cur = years[years.length - 1], prev = years[years.length - 2];
-    const cmp = []; for (let m = 1; m <= 12; m++) { const mm = String(m).padStart(2, '0'); const a = D.funnel.find(r => r.월 === cur + '-' + mm), b = prev && D.funnel.find(r => r.월 === prev + '-' + mm); if (!a && !b) continue; cmp.push({ 월: m + '월', 연도: '올해', 값: a ? pct(a.응대, a.접촉) : null }); cmp.push({ 월: m + '월', 연도: '작년', 값: b ? pct(b.응대, b.접촉) : null }); }
+    const cmp = []; for (let m = 1; m <= 12; m++) { const mm = String(m).padStart(2, '0'); const a = D.funnel.find(r => r.월 === cur + '-' + mm), b = prev && D.funnel.find(r => r.월 === prev + '-' + mm); if (!a && !b) continue; cmp.push({ 월: m + '월', 연도: '올해', 값: a ? pct(a.응대, a.방문자 || a.접촉) : null }); cmp.push({ 월: m + '월', 연도: '작년', 값: b ? pct(b.응대, b.방문자 || b.접촉) : null }); }
     dash.set('f_cmp', cmp);
     // 운영 모습
     const Om = D.ops.filter(inYM); const tot = sum(Om, r => r.팀일);
