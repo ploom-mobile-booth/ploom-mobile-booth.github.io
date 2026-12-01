@@ -290,29 +290,29 @@
     // 프런트 패널: 입고(panel.json, 색상별) vs 지급(판매 데이터의 Front Panel Color·Qty, 색상별)
     const P = D.panel || [];
     if (P.length) {
-      const pin = new Map(); P.forEach(r => pin.set(r.일자, (pin.get(r.일자) || 0) + (+r.입고 || 0)));
+      const pin = new Map(), pret = new Map(); P.forEach(r => { if (+r.입고 >= 0) pin.set(r.일자, (pin.get(r.일자) || 0) + (+r.입고 || 0)); else pret.set(r.일자, (pret.get(r.일자) || 0) - r.입고); });   // 음수 입고 = 반납
       const p0 = [...pin.keys()].sort()[0] || ''; const pout = new Map(), poutC = new Map(); // poutC: 일자 → Map(색상 → 수량)
       D.sales.forEach(r => { if (+r.패널 > 0 && r.일자 >= p0) { pout.set(r.일자, (pout.get(r.일자) || 0) + +r.패널);
         const m = poutC.get(r.일자) || new Map(); (r.패널색상 ? String(r.패널색상).split('|') : ['(색상 없음):' + r.패널]).forEach(kv => { const i = kv.lastIndexOf(':'); const c = kv.slice(0, i), q = +kv.slice(i + 1) || 0; m.set(c, (m.get(c) || 0) + q); }); poutC.set(r.일자, m); } });
       const outByColor = new Map(); poutC.forEach(m => m.forEach((q, c) => outByColor.set(c, (outByColor.get(c) || 0) + q)));
-      const pdays = [...new Set([...pin.keys(), ...pout.keys()])].sort();
-      let bal = 0; const prows = pdays.map(d => { const i = pin.get(d) || 0, o = pout.get(d) || 0; bal += i - o; return { 일자: d, 입고: i, 지급: o, 잔여: bal, 지급건수: D.sales.filter(r => r.일자 === d && +r.패널 > 0).length, 비고: [...new Set(P.filter(r => r.일자 === d).map(r => r.비고).filter(Boolean))].join(' · ') }; });
+      const pdays = [...new Set([...pin.keys(), ...pret.keys(), ...pout.keys()])].sort();
+      let bal = 0; const prows = pdays.map(d => { const i = pin.get(d) || 0, o = pout.get(d) || 0, rt = pret.get(d) || 0; bal += i - o - rt; return { 일자: d, 입고: i, 반납: rt, 지급: o, 잔여: bal, 지급건수: D.sales.filter(r => r.일자 === d && +r.패널 > 0).length, 비고: [...new Set(P.filter(r => r.일자 === d).map(r => r.비고).filter(Boolean))].join(' · ') }; });
       dash.set('p_daily', prows.filter(r => dayOk(r.일자)).reverse());
-      const tin = sum(P, r => r.입고), tout = sum([...pout.values()], v => v);
-      dash.set('p_sum', [{ 입고: tin, 지급: tout, 잔여: tin - tout, 입고횟수: new Set(P.map(r => r.일자)).size, 지급일수: pout.size, 마지막지급: pdays.length ? pdays[pdays.length - 1] : null }]);
+      const tin = sum(P.filter(r => +r.입고 > 0), r => r.입고), tout = sum([...pout.values()], v => v), tret = sum([...pret.values()], v => v);
+      dash.set('p_sum', [{ 입고: tin, 지급: tout, 반납: tret, 잔여: tin - tout - tret, 입고횟수: pin.size, 지급일수: pout.size, 마지막지급: pdays.length ? pdays[pdays.length - 1] : null }]);
       const pasof = document.getElementById('p-asof'); if (pasof) pasof.textContent = pdays.length ? pdays[pdays.length - 1].slice(5).replace('-', '/') : '—';
       // 입고일별 × 색상별 표 (열 = 입고일, 행 = 색상)
       const pt = document.getElementById('p-in-table');
-      const colors = [...new Set([...P.map(r => r.색상), ...outByColor.keys()])].map(c => ({ c, t: sum(P.filter(r => r.색상 === c), r => r.입고), o: outByColor.get(c) || 0 })).sort((a, b) => b.t - a.t || b.o - a.o);
+      const colors = [...new Set([...P.map(r => r.색상), ...outByColor.keys()])].map(c => ({ c, t: sum(P.filter(r => r.색상 === c && +r.입고 > 0), r => r.입고), rt: -sum(P.filter(r => r.색상 === c && +r.입고 < 0), r => r.입고), o: outByColor.get(c) || 0 })).sort((a, b) => b.t - a.t || b.o - a.o);
       const mkTable = (heads, rowsFn) => { const t = document.createElement('table'); const thead = document.createElement('thead'); const hr = document.createElement('tr');
         heads.forEach((h, i) => { const th = document.createElement('th'); th.textContent = h; if (i) th.className = 'n'; hr.appendChild(th); });
         thead.appendChild(hr); t.appendChild(thead); const tb = document.createElement('tbody');
         const addRow = (label, vals, bold) => { const tr = document.createElement('tr'); if (bold) tr.style.fontWeight = '600'; const td0 = document.createElement('td'); td0.textContent = label; tr.appendChild(td0); vals.forEach(v => { const td = document.createElement('td'); td.className = 'n'; td.textContent = v == null ? '' : (typeof v === 'number' ? d3.format(',')(v) : v); if (typeof v === 'number' && v < 0) td.style.color = 'var(--red, #c0392b)'; tr.appendChild(td); }); tb.appendChild(tr); };
         rowsFn(addRow); t.appendChild(tb); return t; };
-      if (pt) { const dates = [...new Set(P.map(r => r.일자))].sort();
-        pt.replaceChildren(mkTable(['색상', ...dates.map((d, i) => `${i + 1}차 ${d.slice(5).replace('-', '/')}`), '입고 합계', '지급', '잔여', '잔여 %'], addRow => {
-          colors.forEach(({ c, t: ct, o }) => addRow(c, [...dates.map(d => sum(P.filter(r => r.일자 === d && r.색상 === c), r => r.입고)), ct, o, ct - o, ct ? r1((ct - o) / ct * 100).toFixed(1) : '']));
-          addRow('합계', [...dates.map(d => sum(P.filter(r => r.일자 === d), r => r.입고)), tin, tout, tin - tout, tin ? r1((tin - tout) / tin * 100).toFixed(1) : ''], true); })); }
+      if (pt) { const dates = [...pin.keys()].sort(), rdates = [...pret.keys()].sort();
+        pt.replaceChildren(mkTable(['색상', ...dates.map((d, i) => `${i + 1}차 ${d.slice(5).replace('-', '/')}`), '입고 합계', '지급', ...rdates.map(d => `반납 ${d.slice(5).replace('-', '/')}`), '잔여', '잔여 %'], addRow => {
+          colors.forEach(({ c, t: ct, rt, o }) => addRow(c, [...dates.map(d => sum(P.filter(r => r.일자 === d && r.색상 === c && +r.입고 > 0), r => r.입고)), ct, o, ...rdates.map(d => -sum(P.filter(r => r.일자 === d && r.색상 === c && +r.입고 < 0), r => r.입고)), ct - o - rt, ct ? r1((ct - o - rt) / ct * 100).toFixed(1) : '']));
+          addRow('합계', [...dates.map(d => pin.get(d) || 0), tin, tout, ...rdates.map(d => pret.get(d) || 0), tin - tout - tret, tin ? r1((tin - tout - tret) / tin * 100).toFixed(1) : ''], true); })); }
       // 일자별 × 색상별 지급 표 (행 = 일자 최신순, 열 = 색상)
       const po = document.getElementById('p-out-table');
       if (po) { const odays = [...poutC.keys()].filter(dayOk).sort().reverse(); const oc = colors.filter(x => x.o > 0);

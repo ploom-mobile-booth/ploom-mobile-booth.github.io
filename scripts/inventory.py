@@ -99,9 +99,10 @@ PANEL_IN = [
     ("2026-11-20", {"제트 블랙": 45, "프리미엄 제트블랙": 80, "네이비 블루": 44, "프리미엄 네이비블루": 56, "루나 실버": 79, "프리미엄 루나 실버": 36, "아마존 그린": 8, "라벤더": 14, "다크 오키드": 35}, "1차 입고 397개"),
     ("2026-11-26", {"제트 블랙": 200, "프리미엄 제트블랙": 200, "네이비 블루": 230, "프리미엄 네이비블루": 200, "루나 실버": 230, "프리미엄 루나 실버": 200, "라벤더": 100, "다크 오키드": 100, "아마존 그린": 80, "일레트릭 민트": 50, "글로셔 화이트": 40, "글로셔 화이트 패턴": 20}, "2차 입고 1,650개 (인수증엔 라벤더 50개, 실제 100개 입고)"),
 ]
+PANEL_IN.append(("2026-12-01", {"라벤더": -50}, "광고주 반납 50개"))   # 음수 = 반납·반출 (입고 횟수에 세지 않음)
 panel = [{"일자": d, "색상": c, "입고": q, "비고": memo} for d, m, memo in PANEL_IN for c, q in m.items()]
 json.dump(panel, open(PANEL_OUT, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
-print(f"panel.json: 입고 {len(PANEL_IN)}회 {sum(r['입고'] for r in panel)}개")
+print(f"panel.json: 입고 {sum(1 for _, m, _ in PANEL_IN if any(q > 0 for q in m.values()))}회 {sum(r['입고'] for r in panel if r['입고'] > 0)}개, 반납 {-sum(r['입고'] for r in panel if r['입고'] < 0)}개")
 
 # ---- 스타벅스 기프트카드 입고 (장). 사용은 판매 데이터의 기프트카드 제공 수량(sales.json 기프트카드)으로 센다.
 GIFT_OUT = os.path.join(ROOT, "docs", "data", "gift.json")
