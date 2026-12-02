@@ -159,9 +159,19 @@
    "일수": 19,
    "활동시간": 6.72,
    "일인팀_하루": 12.1
+  },
+  {
+   "연도": 2026,
+   "월": 12,
+   "파일": "2026 Dec. Ploom Agent Activity Daily Report_1201.xlsx",
+   "기준일": "2026-12-01",
+   "판매": 250,
+   "일수": 1,
+   "활동시간": 6.47,
+   "일인팀_하루": 20.0
   }
  ],
- "updated": "2026-12-01 13:08",
- "latest": "2026-11-27",
- "latest_file": "2026 Nov. Ploom Agent Activity Daily Report_1127.xlsx"
+ "updated": "2026-12-02 10:00",
+ "latest": "2026-12-01",
+ "latest_file": "2026 Dec. Ploom Agent Activity Daily Report_1201.xlsx"
 }
