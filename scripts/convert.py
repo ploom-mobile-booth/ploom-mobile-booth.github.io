@@ -23,11 +23,11 @@ def pick_files():
         for f in glob.glob(pat):
             b = os.path.basename(f)
             if b.startswith("~$"): continue
-            m = re.search(r"_(\d{4})", b); mm = re.match(r"(?:\d{4}\s+)?([A-Z][a-z]{2})\.", b)
+            m = re.search(r"_(\d{4})(?:_v(\d+))?", b); mm = re.match(r"(?:\d{4}\s+)?([A-Z][a-z]{2})\.", b)
             if not m or not mm: continue
-            month = MON[mm.group(1)]; d = m.group(1)
-            if month not in best or d > best[month][0]: best[month] = (d, f)
-        for month, (d, f) in best.items(): out.append((year, month, f, d))
+            month = MON[mm.group(1)]; d = m.group(1); ver = int(m.group(2) or 0)   # 같은 날짜면 _vN 이 큰 파일
+            if month not in best or (d, ver) > best[month][0]: best[month] = ((d, ver), f)
+        for month, ((d, ver), f) in best.items(): out.append((year, month, f, d))
     return sorted(out)
 
 # ---------- 공통 ----------
@@ -349,7 +349,7 @@ def pack(cols, rows, dict_cols):
     return {"cols": cols, "dict": dicts, "rows": packed}
 
 # ---------- 월별 판매 목표 (포스트 리포트의 Target). 달이 바뀌면 여기에 추가한다. 모르면 None ----------
-TARGETS = {"2026-04": 5133, "2026-05": 5145, "2026-06": 5750, "2026-07": 3833, "2026-08": 3632, "2026-09": 5750, "2026-10": 4500, "2026-11": 4500}
+TARGETS = {"2026-04": 5133, "2026-05": 5145, "2026-06": 5750, "2026-07": 3833, "2026-08": 3632, "2026-09": 5750, "2026-10": 4500, "2026-11": 4500, "2026-12": 4500}
 
 def save(name, obj):
     p = os.path.join(OUT, name); json.dump(obj, open(p, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))

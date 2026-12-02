@@ -119,9 +119,9 @@ def one_month(f):
 def run():
     months = []
     for mdir in sorted(glob.glob(os.path.join(BASE, "*월"))):
-        fs = [f for f in glob.glob(os.path.join(mdir, "*.xlsx")) if re.search(r"_(\d{4})\.xlsx$", f) and not os.path.basename(f).startswith("~$")]
+        fs = [f for f in glob.glob(os.path.join(mdir, "*.xlsx")) if re.search(r"_(\d{4})(?:_v\d+)?\.xlsx$", f) and not os.path.basename(f).startswith("~$")]
         if not fs: continue
-        f = max(fs, key=lambda p: re.search(r"_(\d{4})\.xlsx$", p).group(1))
+        f = max(fs, key=lambda p: (re.search(r"_(\d{4})(?:_v\d+)?\.xlsx$", p).group(1), int((re.search(r"_v(\d+)\.xlsx$", p) or [0, 0])[1])))
         try:
             o = one_month(f)
         except Exception as e:

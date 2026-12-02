@@ -17,9 +17,9 @@ def color(v):
 def run():
     agg = collections.defaultdict(lambda: collections.Counter())
     for mdir in sorted(glob.glob(os.path.join(MPOS, "*월"))):
-        fs = [f for f in glob.glob(os.path.join(mdir, "*.xlsx")) if re.search(r"_(\d{4})\.xlsx$", f) and not os.path.basename(f).startswith("~$")]
+        fs = [f for f in glob.glob(os.path.join(mdir, "*.xlsx")) if re.search(r"_(\d{4})(?:_v\d+)?\.xlsx$", f) and not os.path.basename(f).startswith("~$")]
         if not fs: continue
-        f = max(fs, key=lambda p: re.search(r"_(\d{4})\.xlsx$", p).group(1))
+        f = max(fs, key=lambda p: (re.search(r"_(\d{4})(?:_v\d+)?\.xlsx$", p).group(1), int((re.search(r"_v(\d+)\.xlsx$", p) or [0, 0])[1])))
         wb = openpyxl.load_workbook(f, read_only=True, data_only=True)
         for ws in wb.worksheets:
             rows = ws.iter_rows(values_only=True)
