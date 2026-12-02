@@ -46,6 +46,7 @@ def r(x, n=2):
     except Exception: return x
 def recs(df): return json.loads(df.to_json(orient="records", force_ascii=False))
 
+SHIFT_FIX = [("2026-11-25", 41)]
 def one_month(f):
     if "판매 데이터" not in pd.ExcelFile(f).sheet_names: return None
     sa = pd.read_excel(f, sheet_name="판매 데이터", header=0); sa.columns = [str(c).strip() for c in sa.columns]
@@ -59,6 +60,9 @@ def one_month(f):
     sa["야간"] = sa[C["shift"]].astype(str).str.contains("야간")
     if not sa.야간.any(): return None
     sa["팀번호"] = sa[C["team"]].map(tnum) if C["team"] else None
+    # 주간/야간 정정: 리포트에 야간으로 잘못 표시된 주간 판매 (일자, 팀번호). 11/25 마포에이스점 41팀 3건은 주간 판매.
+    for d0, tnum0 in SHIFT_FIX:
+        sa.loc[(sa.일자 == d0) & (sa.팀번호 == tnum0), "야간"] = False
     sa["수량"] = pd.to_numeric(sa[C["qty"]], errors="coerce").fillna(0)   # 수량이 빈 줄 = 판매 없이 활동만 한 팀·일
     sa["건"] = sa.수량 > 0
     sa["MPOS"] = sa[C["method"]].astype(str).str.contains("MPOS")

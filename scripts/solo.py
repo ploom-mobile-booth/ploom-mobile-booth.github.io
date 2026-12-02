@@ -10,6 +10,8 @@ warnings.filterwarnings("ignore")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "docs", "data", "solo.json")
 BASE = r"C:\Users\VRID\OneDrive\Desktop\2026 Ploom Project\D2C\데일리 리포트\보고용"
+SHIFT_FIX = [("2026-11-25", 41)]
+
 def kd(v):
     if isinstance(v, pd.Timestamp): return v.strftime("%Y-%m-%d")
     m = re.match(r"(\d{4})[.\-/]\s*(\d{1,2})[.\-/]\s*(\d{1,2})", str(v)); return f"{m.group(1)}-{int(m.group(2)):02d}-{int(m.group(3)):02d}" if m else None
@@ -46,6 +48,9 @@ def one_month(f):
     sa["수량"] = pd.to_numeric(sa[C["qty"]], errors="coerce").fillna(0)   # 수량이 빈 줄 = 판매 없이 활동만 한 팀·일
     sa["건"] = sa.수량 > 0
     sa["야간"] = sa[C["shift"]].astype(str).str.contains("야간") if C["shift"] else False
+    # 주간/야간 정정: 리포트에 야간으로 잘못 표시된 주간 판매 (일자, 팀번호). 11/25 마포에이스점 41팀 3건은 주간 판매(야간엔 41팀이 없음).
+    for d0, tnum0 in SHIFT_FIX:
+        sa.loc[(sa.일자 == d0) & (sa.팀번호 == tnum0), "야간"] = False
     sa["MPOS"] = sa[C["method"]].astype(str).str.contains("MPOS")
     mem = sa[C["member"]].astype(str); sa["회원"] = mem.str.contains("완료") & ~mem.str.contains("미완료"); sa["회원응답"] = mem.str.contains("완료")
     kk = sa[C["kakao"]].astype(str); sa["카카오"] = kk.str.contains("완료") & ~kk.str.contains("미완료"); sa["카카오응답"] = kk.str.contains("완료")
