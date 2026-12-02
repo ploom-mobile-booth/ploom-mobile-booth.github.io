@@ -249,6 +249,11 @@
         if (rep.방문자) { const s = stat(base.map(r => r.응대 / r.방문자 * 100)); row('1:1 응대 ① 방문자 기준', '응대 ÷ 방문자', s, m => rep.방문자 * m / 100, pr, ''); }
         { const s = stat(base.map(r => r.판매 / r.응대 * 100)); row('1:1 응대 ② 판매 기준', '판매 ÷ 응대', s, m => rep.판매 / (m / 100), pr, '판매가 많으면 응대도 많다고 본 값'); }
         { const s = stat(base.map(r => r.시용 / r.판매 * 100)); row('시용', '시용 ÷ 판매', s, m => rep.판매 * m / 100, pr, ''); }
+        // ③ 팀·일 기준: 팀·일당 방문자가 그 달과 비슷한(±30%) 달들의 팀·일당 접촉·응대 × 그 달 팀·일 (팀 수 변화를 직접 반영)
+        if (rep.팀일 && rep.방문자) { const vpt = rep.방문자 / rep.팀일; const sim = base.map(r => ({ r, td: teamDays(r.월) })).filter(x => x.td && Math.abs(x.r.방문자 / x.td / vpt - 1) <= 0.3);
+          const pn = v => d3.format('.1f')(v) + '명';
+          const cs = sim.filter(x => !x.r.접촉추정); if (cs.length) { const s = stat(cs.map(x => x.r.접촉 / x.td)); row('접촉 ③ 팀·일 기준', '접촉 ÷ 팀·일, 팀·일당 방문자 비슷한 달', s, m => rep.팀일 * m, pn, '팀·일 ' + d3.format(',')(rep.팀일) + ' × 팀·일당 접촉'); }
+          if (sim.length) { const s = stat(sim.map(x => x.r.응대 / x.td)); row('1:1 응대 ③ 팀·일 기준', '응대 ÷ 팀·일, 팀·일당 방문자 비슷한 달', s, m => rep.팀일 * m, pn, '팀·일 ' + d3.format(',')(rep.팀일) + ' × 팀·일당 응대'); } }
         if (et) et.textContent = rep.월.replace(' (리포트)', '') + ' 추정 (다른 달 Activation 비율 적용)';
       } else if (et) et.textContent = '추정 (자료 없음)';
       dash.set('f_est', est); }
