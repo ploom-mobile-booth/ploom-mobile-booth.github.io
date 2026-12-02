@@ -238,6 +238,20 @@
         const dset = new Set(DY.map(r => r.일자)); const sc = D.sched.filter(r => r.팀 && r.월 === m && dset.has(r.일자)); const td = [...group(sc, r => r.일자).values()].reduce((a, x) => a + uniq(x, r => r.팀), 0);   // 진행 중인 달은 리포트에 있는 날짜만
         o.팀일 = td || null; o.팀당접촉 = null; o.팀당응대 = null; mrows.push(o); }); }
     mrows.sort((a, b) => a.월키 < b.월키 ? -1 : 1); dash.set('f_month', mrows);
+    // 리포트로만 채운 달의 접촉·1:1 응대·시용 추정: 같은 해 Activation 달들의 비율(접촉/방문자는 원본 접촉이 방문자와 다른 4~7월만, 응대/방문자, 판매/응대, 시용/판매)의 평균·범위를 적용
+    { const reps = mrows.filter(r => r.리포트); const rep = F.month ? reps.find(r => r.월키 === F.month) : (reps.filter(r => r.운영일 >= 10).pop() || reps.pop()); /* 달을 안 고르면 운영일 10일 이상인 최근 달 */ const base = D.funnel.filter(r => r.방문자 && r.응대 && (!rep || r.월.slice(0, 4) === rep.월키.slice(0, 4)));
+      const est = []; const et = $('f-est-title');
+      if (rep && base.length) {
+        const stat = xs => ({ min: Math.min(...xs), max: Math.max(...xs), mean: xs.reduce((a, x) => a + x, 0) / xs.length, n: xs.length });
+        const row = (지표, 근거, s, f, fmtR, note) => est.push({ 지표, 근거: 근거 + ' (' + s.n + '달)', 비율: fmtR(s.min) + ' ~ ' + fmtR(s.max) + ' · 평균 ' + fmtR(s.mean), 추정: Math.round(f(s.mean)), 범위: d3.format(',')(Math.round(Math.min(f(s.min), f(s.max)))) + ' ~ ' + d3.format(',')(Math.round(Math.max(f(s.min), f(s.max)))), 비고: note });
+        const pr = v => d3.format('.1f')(v) + '%', px = v => d3.format('.2f')(v) + '배';
+        const cm = base.filter(r => !r.접촉추정); if (cm.length && rep.방문자) { const s = stat(cm.map(r => r.접촉 / r.방문자)); row('접촉 (전체)', '접촉 ÷ 방문자', s, m => rep.방문자 * m, px, '원본 접촉이 방문자와 다른 달만'); }
+        if (rep.방문자) { const s = stat(base.map(r => r.응대 / r.방문자 * 100)); row('1:1 응대 ① 방문자 기준', '응대 ÷ 방문자', s, m => rep.방문자 * m / 100, pr, ''); }
+        { const s = stat(base.map(r => r.판매 / r.응대 * 100)); row('1:1 응대 ② 판매 기준', '판매 ÷ 응대', s, m => rep.판매 / (m / 100), pr, '판매가 많으면 응대도 많다고 본 값'); }
+        { const s = stat(base.map(r => r.시용 / r.판매 * 100)); row('시용', '시용 ÷ 판매', s, m => rep.판매 * m / 100, pr, ''); }
+        if (et) et.textContent = rep.월.replace(' (리포트)', '') + ' 추정 (다른 달 Activation 비율 적용)';
+      } else if (et) et.textContent = '추정 (자료 없음)';
+      dash.set('f_est', est); }
     const rate = [], reg = []; mrows.forEach(m => { if (m.응대율 != null) rate.push({ 월: m.월, 지표: '응대율 (방문자 대비)', 값: m.응대율 }); if (m.응대구매율 != null) rate.push({ 월: m.월, 지표: '구매율 (응대 대비)', 값: m.응대구매율 }); if (m.접촉구매율 != null) rate.push({ 월: m.월, 지표: '구매율 (접촉 대비)', 값: m.접촉구매율 }); if (m.웹가입율 != null) reg.push({ 월: m.월, 지표: '웹 회원가입', 값: m.웹가입율 }); if (m.카카오율 != null) reg.push({ 월: m.월, 지표: '카카오 구독', 값: m.카카오율 }); });
     dash.set('f_rate', rate); dash.set('f_reg', reg);
     const years = [...new Set(D.funnel.map(r => r.월.slice(0, 4)))].sort(); const cur = years[years.length - 1], prev = years[years.length - 2];
