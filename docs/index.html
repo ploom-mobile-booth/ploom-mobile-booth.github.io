@@ -210,7 +210,7 @@
     <div class="card" style="margin-top:var(--cds-gap-md)"><h3>월별 퍼널 표</h3>
       <div class="tw"><table data-source="f_month"><thead><tr><th data-field="월">월</th><th class="n" data-field="접촉">접촉 (전체)</th><th class="n" data-field="방문자">방문자</th><th class="n" data-field="응대">1:1 응대</th><th class="n" data-field="응대율">응대율 % (방문자)</th><th class="n" data-field="접촉응대율">응대율 % (접촉)</th><th class="n" data-field="팀일">팀·일</th><th class="n" data-field="팀당접촉">팀당 일 접촉</th><th class="n" data-field="팀당응대">팀당 일 응대</th><th class="n" data-field="판매">판매</th><th class="n" data-field="응대구매율">응대→구매 %</th><th class="n" data-field="접촉구매율">접촉→구매 %</th><th class="n" data-field="시용">시용</th><th class="n" data-field="웹가입">웹 가입</th><th class="n" data-field="웹가입율">웹 가입 %</th><th class="n" data-field="카카오">카카오</th><th class="n" data-field="카카오율">카카오 %</th><th class="n" data-field="프로모터">프로모터</th><th class="n" data-field="운영일">운영일</th><th class="n" data-field="일당시간">일당 시간</th></tr></thead>
       <tbody data-draw="tbl" data-cols="월,접촉,방문자,응대,응대율,접촉응대율,팀일,팀당접촉,팀당응대,판매,응대구매율,접촉구매율,시용,웹가입,웹가입율,카카오,카카오율,프로모터,운영일,일당시간" data-fmts=",,,,.1f,.1f,,.1f,.1f,,.1f,.2f,,,.1f,,.1f,,,.1f"></tbody></table></div>
-      <p class="note">시트의 "execution spots"는 팀 수와 같아 실제 방문 점포 수가 아닙니다. 방문 점포 수는 점포 메뉴의 진행 점포·일을 보세요.</p></div>
+      <p class="note">"(리포트)"가 붙은 달은 RRP Activation 자료가 아직 없어 보고용 데일리 리포트로 채운 줄입니다(방문자·판매·회원가입·카카오·운영일·팀·일·프로모터·시간). 접촉·1:1 응대·시용은 Activation 자료가 오면 채워집니다. 시트의 "execution spots"는 팀 수와 같아 실제 방문 점포 수가 아닙니다. 방문 점포 수는 점포 메뉴의 진행 점포·일을 보세요.</p></div>
     <div class="card" style="margin-top:var(--cds-gap-md)"><h3>올해 · 작년 같은 달 비교 (응대율 %)</h3><div class="legend" data-source="f_cmp"><span><i data-c="0"></i>올해</span><span><i data-c="1"></i>작년</span></div><div class="chart" data-draw="line" data-source="f_cmp" data-x="월" data-y="값" data-series="연도" data-order="올해,작년" data-fmt=".1f"></div></div>
 
     <h2 style="margin-top:var(--cds-gap-xl)">실제 Agent 운영 모습</h2>
@@ -468,6 +468,6 @@
 </div>
 
 <script src="dash.js?v=3"></script>
-<script src="app.js?v=45"></script>
+<script src="app.js?v=46"></script>
 </body>
 </html>

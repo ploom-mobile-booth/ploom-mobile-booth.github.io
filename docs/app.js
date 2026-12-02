@@ -226,8 +226,19 @@
     const ct = $('fn-ctag'); if (ct) ct.textContent = k.접촉추정 ? '추정' : '';
     dash.set('f_funnel', [{ 단계: '접촉 (노출)', 값: k.접촉, 비율: null }, { 단계: '방문자 (부스)', 값: k.방문자, 비율: k.접촉 && k.방문자 ? r1(k.방문자 / k.접촉 * 100) : null }, { 단계: '1:1 응대', 값: k.응대, 비율: k.응대율 }, { 단계: '판매', 값: k.판매, 비율: k.응대구매율 }, { 단계: '웹 회원가입', 값: k.웹가입, 비율: k.웹가입율 }, { 단계: '카카오 구독', 값: k.카카오, 비율: k.카카오율 }]);
     const teamDays = m => { const sc = D.sched.filter(r => r.팀 && r.월 === m); const days = group(sc, r => r.일자); return [...days.values()].reduce((a, x) => a + uniq(x, r => r.팀), 0); };
-    const mrows = Fm.map(r => { const o = Object.assign({ 월: mlabel(r.월) }, agg([r])); const td = teamDays(r.월); o.팀일 = td || null; o.팀당접촉 = td ? r1(o.접촉 / td) : null; o.팀당응대 = td ? r1(o.응대 / td) : null; return o; }); dash.set('f_month', mrows);
-    const rate = [], reg = []; mrows.forEach(m => { rate.push({ 월: m.월, 지표: '응대율 (방문자 대비)', 값: m.응대율 }); rate.push({ 월: m.월, 지표: '구매율 (응대 대비)', 값: m.응대구매율 }); rate.push({ 월: m.월, 지표: '구매율 (접촉 대비)', 값: m.접촉구매율 }); reg.push({ 월: m.월, 지표: '웹 회원가입', 값: m.웹가입율 }); reg.push({ 월: m.월, 지표: '카카오 구독', 값: m.카카오율 }); });
+    const mrows = Fm.map(r => { const o = Object.assign({ 월: mlabel(r.월), 월키: r.월 }, agg([r])); const td = teamDays(r.월); o.팀일 = td || null; o.팀당접촉 = td ? r1(o.접촉 / td) : null; o.팀당응대 = td ? r1(o.응대 / td) : null; return o; });
+    // Activation 자료가 아직 없는 달은 보고용 리포트로 채운다 (방문자·판매·회원가입·카카오·운영일·팀일·프로모터·시간). 접촉·1:1 응대·시용은 Activation 에만 있어 비워 둔다.
+    { const have = new Set(D.funnel.map(r => r.월)); const months = [...new Set(D.daily.map(r => r.일자.slice(0, 7)))].filter(m => !have.has(m) && (!F.year || m.slice(0, 4) === F.year) && (!F.month || m === F.month)).sort();
+      months.forEach(m => { const DY = D.daily.filter(r => r.일자.slice(0, 7) === m); if (!DY.length) return;
+        const dsum = k => DY.some(r => r[k] != null) ? sum(DY, r => r[k]) : null, dbase = k => sum(DY.filter(r => r[k] != null), r => r.판매);
+        const o = { 월: mlabel(m) + ' (리포트)', 월키: m, 리포트: true, 접촉: null, 방문자: sum(DY, r => r.방문자) || null, 응대: null, 판매: sum(DY, r => r.판매), 시용: null, 웹가입: dsum('회원가입'), 카카오: dsum('카카오'), 운영일: DY.length, 응대율: null, 접촉응대율: null, 응대구매율: null, 접촉구매율: null, 시용율: null };
+        o.방문자구매율 = o.방문자 ? r2(o.판매 / o.방문자 * 100) : null; o.웹가입율 = o.웹가입 != null ? pct(o.웹가입, dbase('회원가입')) : null; o.카카오율 = o.카카오 != null ? pct(o.카카오, dbase('카카오')) : null;
+        const mf = (D.meta.files || []).find(x => x.연도 + '-' + String(x.월).padStart(2, '0') === m) || {}; const mr = (MROWS || []).find(x => x.월키 === m);
+        o.프로모터 = mr && mr.하루팀수 ? Math.round(mr.하루팀수 * 2 - (mf.일인팀_하루 || 0)) : null; o.일당시간 = mf.활동시간 != null ? r1(mf.활동시간) : null; o.근무시간 = o.일당시간 != null ? r1(o.일당시간 * o.운영일) : null;
+        const dset = new Set(DY.map(r => r.일자)); const sc = D.sched.filter(r => r.팀 && r.월 === m && dset.has(r.일자)); const td = [...group(sc, r => r.일자).values()].reduce((a, x) => a + uniq(x, r => r.팀), 0);   // 진행 중인 달은 리포트에 있는 날짜만
+        o.팀일 = td || null; o.팀당접촉 = null; o.팀당응대 = null; mrows.push(o); }); }
+    mrows.sort((a, b) => a.월키 < b.월키 ? -1 : 1); dash.set('f_month', mrows);
+    const rate = [], reg = []; mrows.forEach(m => { if (m.응대율 != null) rate.push({ 월: m.월, 지표: '응대율 (방문자 대비)', 값: m.응대율 }); if (m.응대구매율 != null) rate.push({ 월: m.월, 지표: '구매율 (응대 대비)', 값: m.응대구매율 }); if (m.접촉구매율 != null) rate.push({ 월: m.월, 지표: '구매율 (접촉 대비)', 값: m.접촉구매율 }); if (m.웹가입율 != null) reg.push({ 월: m.월, 지표: '웹 회원가입', 값: m.웹가입율 }); if (m.카카오율 != null) reg.push({ 월: m.월, 지표: '카카오 구독', 값: m.카카오율 }); });
     dash.set('f_rate', rate); dash.set('f_reg', reg);
     const years = [...new Set(D.funnel.map(r => r.월.slice(0, 4)))].sort(); const cur = years[years.length - 1], prev = years[years.length - 2];
     const cmp = []; for (let m = 1; m <= 12; m++) { const mm = String(m).padStart(2, '0'); const a = D.funnel.find(r => r.월 === cur + '-' + mm), b = prev && D.funnel.find(r => r.월 === prev + '-' + mm); if (!a && !b) continue; cmp.push({ 월: m + '월', 연도: '올해', 값: a ? pct(a.응대, a.방문자 || a.접촉) : null }); cmp.push({ 월: m + '월', 연도: '작년', 값: b ? pct(b.응대, b.방문자 || b.접촉) : null }); }
