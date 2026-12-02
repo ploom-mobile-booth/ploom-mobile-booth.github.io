@@ -468,9 +468,16 @@
     const main = rows.map(([k, f, fmt]) => ({ 지표: k, 야간: N[f] == null ? '—' : fmt(N[f]), 주간: Dd[f] == null ? '—' : fmt(Dd[f]) }));
     if (P) main.splice(5, 0, { 지표: '배정 팀·일 (계획표)', 야간: fi(P.팀일), 주간: '—' }, { 지표: '배정 중 판매 발생 %', 야간: f1(P.판매발생비율), 주간: '—' }, { 지표: '배정 팀·일당 판매', 야간: f2(P.배정당판매), 주간: '—' }, { 지표: '배정 인당 판매 (2인 기준)', 야간: f2(P.배정인당), 주간: '—' });
     dash.set('ni_main', main);
+    // 핵심 비교: 주간 / 야간 / 야간÷주간 (1인·2인 표와 같은 꼴)
+    const KC = [['판매', '판매', fi], ['운영 팀', '운영팀수', fi], ['활동일', '일수', fi], ['하루 팀 수', '하루팀수', f1], ['운영 팀·일', '운영팀일', fi], ['운영 팀·일당 판매', '운영당판매', f2], ['운영 중 판매 발생 %', '운영중판매발생', f1], ['시간당 판매', '시간당판매', f2], ['활동 시간', '활동시간', f1], ['회원가입 %', '회원가입율', f1], ['카카오 %', '카카오율', f1], ['복수 구매 %', '복수구매', f1]];
+    const nteam = (m.팀별 || []).length || null, dteam = Dd.운영팀수 || null; N.운영팀수 = N.운영팀수 || nteam;
+    const kr = (lab, o) => { const row = { 구분: lab }; KC.forEach(([k, f, fmt]) => row[k] = o[f] == null ? '—' : fmt(o[f])); return row; };
+    const ratio = { 구분: '야간 ÷ 주간' }; KC.forEach(([k, f]) => ratio[k] = (N[f] != null && Dd[f]) ? d3.format('.2f')(N[f] / Dd[f]) + '배' : '—');
+    dash.set('ni_kpi', [kr('주간', Dd), kr('야간', N), ratio]);
+    dash.set('ni_dow', m.요일별 || []); dash.set('ni_week', m.주차별 || []);
     const bd = m.배정일별 || {}; dash.set('ni_day', (m.일별 || []).map(r => ({ ...r, 배정: bd[r.일자] ? bd[r.일자].배정 : null, 배정당: bd[r.일자] && bd[r.일자].배정 ? r.야간판매 / bd[r.일자].배정 : null })).reverse()); dash.set('ni_hour', m.시간대별 || []);
     const pl = []; (m.배정지점별 || []).forEach(r => pl.push({ 구분: '지점', 항목: r.지점, ...r })); (m.배정신규기존 || []).forEach(r => pl.push({ 구분: '시작점포', 항목: r.구분 + ' 점포', ...r })); dash.set('ni_plan', pl);
-    const sh = []; (m.점포유형 || []).forEach(r => sh.push({ 구분: '점포 유형', 항목: r.구분, 야간: r.야간, 야간비중: r.야간비중, 주간비중: r.주간비중 })); (m.브랜드 || []).forEach(r => sh.push({ 구분: '브랜드', 항목: r.브랜드, 야간: r.야간, 야간비중: r.야간비중, 주간비중: r.주간비중 })); (m.색상 || []).forEach(r => sh.push({ 구분: '색상', 항목: r.색상, 야간: r.야간, 야간비중: r.야간비중, 주간비중: r.주간비중 }));
+    const sh = []; (m.점포유형 || []).forEach(r => sh.push({ 구분: '점포 유형', 항목: r.구분, 야간: r.야간, 야간비중: r.야간비중, 주간: r.주간, 주간비중: r.주간비중 })); (m.브랜드 || []).forEach(r => sh.push({ 구분: '브랜드', 항목: r.브랜드, 야간: r.야간, 야간비중: r.야간비중, 주간: r.주간, 주간비중: r.주간비중 })); (m.색상 || []).forEach(r => sh.push({ 구분: '색상', 항목: r.색상, 야간: r.야간, 야간비중: r.야간비중, 주간: r.주간, 주간비중: r.주간비중 })); (m.경로 || []).forEach(r => sh.push({ 구분: '판매 경로', 항목: r.경로, 야간: r.야간, 야간비중: r.야간비중, 주간: r.주간, 주간비중: r.주간비중 }));
     dash.set('ni_share', sh); dash.set('ni_team', (m.배정팀별 || m.팀별 || []).map(r => ({ ...r, 운영일: (m.팀별 || []).find(x => x.팀번호 === r.팀번호)?.운영일 }))); dash.set('ni_store', m.점포상위 || []); const bds = {}; (m.배정분포 || []).forEach(r => bds[r.판매] = r.야간); dash.set('ni_dist', (m.분포 || []).map(r => ({ ...r, 배정: bds[r.판매] })));
   }
   function showPanel() {

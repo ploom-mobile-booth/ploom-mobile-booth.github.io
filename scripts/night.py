@@ -84,7 +84,7 @@ def one_month(f):
     tn, tdd = td(N), td(D)
     def summ(df, t):
         ts = t[t.판매 > 0]; s = len(ts); op = len(t); hrs = (t.활동종료 - t.활동시작).mean()
-        return {"판매": int(df.수량.sum()), "건수": int(df.건.sum()), "매출": int(df.매출.sum()), "일수": int(df.일자.nunique()), "운영팀일": int(op), "운영당판매": r(df.수량.sum() / max(op, 1)), "운영중판매발생": r(s / max(op, 1) * 100, 1), "판매발생팀일": int(s), "하루팀수": r(op / max(df.일자.nunique(), 1), 1),
+        return {"판매": int(df.수량.sum()), "건수": int(df.건.sum()), "매출": int(df.매출.sum()), "일수": int(df.일자.nunique()), "운영팀일": int(op), "운영팀수": int(t.팀번호.nunique()) if "팀번호" in t.columns else None, "운영당판매": r(df.수량.sum() / max(op, 1)), "운영중판매발생": r(s / max(op, 1) * 100, 1), "판매발생팀일": int(s), "하루팀수": r(op / max(df.일자.nunique(), 1), 1),
                 "팀일당판매": r(df.수량.sum() / max(s, 1)), "인당판매": r(df.수량.sum() / max(s, 1) / 2), "활동시간": r(hrs), "시간당판매": r(df.수량.sum() / max(s, 1) / hrs) if hrs else None,
                 "활동시작": r(t.활동시작.mean()), "활동종료": r(t.활동종료.mean()), "첫판매": r(t.첫판매.mean()), "마지막판매": r(t.마지막판매.mean()),
                 "오대이상": r((ts.판매 >= 5).mean() * 100, 1) if s else None, "최대": int(t.판매.max()) if op else 0, "중앙값": r(ts.판매.median(), 1) if s else None,
@@ -114,11 +114,23 @@ def one_month(f):
     nd = N.groupby("일자").agg(야간판매=("수량", "sum"), 야간건수=("건", "sum")).join(tn[tn.판매 > 0].groupby("일자").size().rename("야간팀")).join(tn.groupby("일자").size().rename("운영팀")).join(D.groupby("일자").수량.sum().rename("주간판매")).fillna(0)
     nd["야간팀당"] = (nd.야간판매 / nd.야간팀.replace(0, np.nan)).round(2); nd["야간비중"] = (nd.야간판매 / (nd.야간판매 + nd.주간판매) * 100).round(1)
     out["일별"] = [{"일자": i, **{k: (r(v) if isinstance(v, float) else int(v)) for k, v in row.items()}} for i, row in nd.iterrows()]
-    hb = N.groupby("시").수량.sum(); out["시간대별"] = [{"시": int(i), "판매": int(v), "비중": r(v / hb.sum() * 100, 1), "팀일당": r(v / max((tn.판매 > 0).sum(), 1), 2)} for i, v in hb.items() if not np.isnan(i)]
+    hb = N.groupby("시").수량.sum(); hd = D.groupby("시").수량.sum(); sn, sd = max((tn.판매 > 0).sum(), 1), max((tdd.판매 > 0).sum(), 1)
+    out["시간대별"] = [{"시": int(i), "판매": int(hb.get(i, 0)), "비중": r(hb.get(i, 0) / max(hb.sum(), 1) * 100, 1), "팀일당": r(hb.get(i, 0) / sn, 2), "주간판매": int(hd.get(i, 0)), "주간비중": r(hd.get(i, 0) / max(hd.sum(), 1) * 100, 1), "주간팀일당": r(hd.get(i, 0) / sd, 2)}
+                     for i in sorted(set(hb.index) | set(hd.index)) if not np.isnan(i)]
+    # 요일별·주차별: 판매, 판매 발생 팀·일, 팀·일당 (주간은 같은 날짜 범위)
+    def by(df, t, keyf, label, order=None):
+        a = df.groupby(df.일자.map(keyf)).수량.sum(); ta = t[t.판매 > 0].groupby(t.일자.map(keyf)).size(); return a, ta
+    def cmp_by(keyf, label, order=None):
+        a, ta = by(N, tn, keyf, label); b, tb = by(D, tdd, keyf, label)
+        keys = order if order else sorted(set(a.index) | set(b.index))
+        return [{label: str(k), "야간판매": int(a.get(k, 0)), "야간팀일": int(ta.get(k, 0)), "야간팀일당": r(a.get(k, 0) / max(ta.get(k, 0), 1), 2), "주간판매": int(b.get(k, 0)), "주간팀일": int(tb.get(k, 0)), "주간팀일당": r(b.get(k, 0) / max(tb.get(k, 0), 1), 2)} for k in keys if a.get(k, 0) or b.get(k, 0)]
+    DOW = ["월", "화", "수", "목", "금", "토", "일"]
+    out["요일별"] = cmp_by(lambda d: DOW[pd.Timestamp(d).day_of_week], "요일", DOW)
+    out["주차별"] = cmp_by(lambda d: f"{(pd.Timestamp(d) - pd.Timestamp(start)).days // 7 + 1}주차", "주차")
     def shares(key, label):
         a = N.groupby(key).수량.sum(); b = D.groupby(key).수량.sum(); keys = sorted(set(a.index) | set(b.index))
-        return [{label: str(k), "야간": int(a.get(k, 0)), "야간비중": r(a.get(k, 0) / max(a.sum(), 1) * 100, 1), "주간비중": r(b.get(k, 0) / max(b.sum(), 1) * 100, 1)} for k in keys]
-    out["점포유형"] = shares(C["stype"], "구분"); out["브랜드"] = shares(C["chain"], "브랜드"); out["색상"] = shares(C["color"], "색상")
+        return [{label: str(k), "야간": int(a.get(k, 0)), "야간비중": r(a.get(k, 0) / max(a.sum(), 1) * 100, 1), "주간": int(b.get(k, 0)), "주간비중": r(b.get(k, 0) / max(b.sum(), 1) * 100, 1)} for k in keys]
+    out["점포유형"] = shares(C["stype"], "구분"); out["브랜드"] = shares(C["chain"], "브랜드"); out["색상"] = shares(C["color"], "색상"); out["경로"] = shares(C["method"], "경로")
     tr = tn.groupby("팀번호").agg(운영일=("판매", "size"), 판매일=("판매", lambda x: int((x > 0).sum())), 판매=("판매", "sum"), 팀일당=("판매", "mean"), 최대=("판매", "max")).round(2).reset_index().sort_values("판매", ascending=False)
     tr["팀번호"] = tr.팀번호.astype(int); out["팀별"] = recs(tr)
     st = N.groupby([C["store"], C["chain"], C["stype"]]).수량.sum().reset_index().sort_values("수량", ascending=False).head(15); st.columns = ["점포", "브랜드", "구분", "판매"]; out["점포상위"] = recs(st)

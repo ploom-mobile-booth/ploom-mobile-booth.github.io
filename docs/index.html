@@ -231,6 +231,9 @@
 
     <h2 style="margin-top:var(--cds-gap-xl)" id="ni-h2">야간 운영</h2>
     <p class="note" style="margin-bottom:var(--cds-gap-md)" id="ni-note">보고용 리포트 판매 데이터 탭의 주간/야간 열로 만든 비교입니다. 위 필터와 무관하게 <span id="ni-month">—</span> 자료를 보여 줍니다(월 필터로 달만 고를 수 있음). <span id="ni-range"></span></p>
+    <div class="card" style="margin-bottom:var(--cds-gap-md)"><h3>핵심 비교 (주간 vs 야간, 같은 기간)</h3>
+      <div class="tw"><table class="cmp" data-source="ni_kpi"><thead><tr><th data-field="구분">구분</th><th data-field="판매">판매</th><th data-field="운영 팀">운영 팀</th><th data-field="활동일">활동일</th><th data-field="하루 팀 수">하루 팀 수</th><th data-field="운영 팀·일">운영 팀·일</th><th data-field="운영 팀·일당 판매">팀·일당 판매</th><th data-field="운영 중 판매 발생 %">판매 발생 %</th><th data-field="시간당 판매">시간당 판매</th><th data-field="활동 시간">활동 시간</th><th data-field="회원가입 %">회원가입 %</th><th data-field="카카오 %">카카오 %</th><th data-field="복수 구매 %">복수 구매 %</th></tr></thead><tbody data-draw="tbl" data-limit="0" data-cols="구분,판매,운영 팀,활동일,하루 팀 수,운영 팀·일,운영 팀·일당 판매,운영 중 판매 발생 %,시간당 판매,활동 시간,회원가입 %,카카오 %,복수 구매 %" data-fmts=",,,,,,,,,,,,"></tbody></table></div>
+      <p class="note">주간은 야간이 운영된 날짜 범위만 셉니다. "운영 팀"은 그 기간에 판매 데이터에 기록이 있는 팀 수, "운영 팀·일"은 팀×날짜 수입니다. 야간÷주간은 야간 값을 주간 값으로 나눈 배수입니다.</p></div>
     <div class="kpis">
       <div class="kpi"><div class="k">야간 판매</div><div class="v"><span id="ni-k1">—</span><span class="u">대</span></div><div class="s">같은 기간 전체의 <span id="ni-k1b">—</span>% · 하루 평균 <span id="ni-k1c">—</span>대</div><div class="ic o"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></div></div>
       <div class="kpi"><div class="k">야간 운영 팀·일당 판매</div><div class="v"><span id="ni-k2">—</span><span class="u">대</span></div><div class="s">주간 <span id="ni-k2b">—</span>대 · 운영 팀·일 <span id="ni-k2c">—</span>개 (하루 <span id="ni-k2d">—</span>팀)</div><div class="ic g"><svg viewBox="0 0 24 24"><path d="M4 17l5-6 4 4 7-8"/><path d="M16 7h4v4"/></svg></div></div>
@@ -247,10 +250,18 @@
         <div class="tw"><table data-source="ni_day"><thead><tr><th data-field="일자">일자</th><th class="n" data-field="야간판매">야간 판매</th><th class="n" data-field="배정">배정 팀</th><th class="n" data-field="야간팀">판매 팀</th><th class="n" data-field="야간팀당">판매 팀당</th><th class="n" data-field="배정당">배정 팀당</th><th class="n" data-field="주간판매">주간 판매</th><th class="n" data-field="야간비중">야간 비중 %</th></tr></thead><tbody data-draw="tbl" data-limit="0" data-cols="일자,야간판매,배정,야간팀,야간팀당,배정당,주간판매,야간비중" data-fmts=",,,,.2f,.2f,,.1f"></tbody></table></div></div>
     </div>
     <div class="grid2" style="margin-top:var(--cds-gap-md)">
-      <div class="card"><h3>야간 시간대별 판매</h3>
-        <div class="tw"><table data-source="ni_hour"><thead><tr><th data-field="시">시</th><th class="n" data-field="판매">판매</th><th class="n" data-field="비중">비중 %</th><th class="n" data-field="팀일당">팀·일당</th></tr></thead><tbody data-draw="tbl" data-limit="0" data-cols="시,판매,비중,팀일당" data-fmts=",,.1f,.2f"></tbody></table></div></div>
-      <div class="card"><h3>판매 구성 비중 (야간 vs 주간, %)</h3>
-        <div class="tw"><table data-source="ni_share"><thead><tr><th data-field="구분">구분</th><th data-field="항목">항목</th><th class="n" data-field="야간">야간 판매</th><th class="n" data-field="야간비중">야간 %</th><th class="n" data-field="주간비중">주간 %</th></tr></thead><tbody data-draw="tbl" data-limit="0" data-cols="구분,항목,야간,야간비중,주간비중" data-fmts=",,,.1f,.1f"></tbody></table></div></div>
+      <div class="card"><h3>시간대별 판매 (야간 vs 주간)</h3>
+        <div class="tw"><table data-source="ni_hour"><thead><tr><th data-field="시">시</th><th class="n" data-field="판매">야간 판매</th><th class="n" data-field="비중">야간 %</th><th class="n" data-field="팀일당">야간 팀·일당</th><th class="n" data-field="주간판매">주간 판매</th><th class="n" data-field="주간비중">주간 %</th><th class="n" data-field="주간팀일당">주간 팀·일당</th></tr></thead><tbody data-draw="tbl" data-limit="0" data-cols="시,판매,비중,팀일당,주간판매,주간비중,주간팀일당" data-fmts=",,.1f,.2f,,.1f,.2f"></tbody></table></div>
+        <p class="note">팀·일당은 그 시간대 판매를 판매 발생 팀·일 수로 나눈 값입니다. 주간은 야간 기간과 같은 날짜만 셉니다.</p></div>
+      <div class="card"><h3>판매 구성 비중 (야간 vs 주간: 점포 유형·브랜드·색상·판매 경로)</h3>
+        <div class="tw"><table data-source="ni_share"><thead><tr><th data-field="구분">구분</th><th data-field="항목">항목</th><th class="n" data-field="야간">야간 판매</th><th class="n" data-field="야간비중">야간 %</th><th class="n" data-field="주간">주간 판매</th><th class="n" data-field="주간비중">주간 %</th></tr></thead><tbody data-draw="tbl" data-limit="0" data-cols="구분,항목,야간,야간비중,주간,주간비중" data-fmts=",,,.1f,,.1f"></tbody></table></div></div>
+    </div>
+    <div class="grid2" style="margin-top:var(--cds-gap-md)">
+      <div class="card"><h3>요일별 (야간 vs 주간)</h3>
+        <div class="tw"><table data-source="ni_dow"><thead><tr><th data-field="요일">요일</th><th class="n" data-field="야간판매">야간 판매</th><th class="n" data-field="야간팀일">야간 팀·일</th><th class="n" data-field="야간팀일당">야간 팀·일당</th><th class="n" data-field="주간판매">주간 판매</th><th class="n" data-field="주간팀일">주간 팀·일</th><th class="n" data-field="주간팀일당">주간 팀·일당</th></tr></thead><tbody data-draw="tbl" data-limit="0" data-cols="요일,야간판매,야간팀일,야간팀일당,주간판매,주간팀일,주간팀일당" data-fmts=",,,.2f,,,.2f"></tbody></table></div></div>
+      <div class="card"><h3>주차별 (야간 vs 주간)</h3>
+        <div class="tw"><table data-source="ni_week"><thead><tr><th data-field="주차">주차</th><th class="n" data-field="야간판매">야간 판매</th><th class="n" data-field="야간팀일">야간 팀·일</th><th class="n" data-field="야간팀일당">야간 팀·일당</th><th class="n" data-field="주간판매">주간 판매</th><th class="n" data-field="주간팀일">주간 팀·일</th><th class="n" data-field="주간팀일당">주간 팀·일당</th></tr></thead><tbody data-draw="tbl" data-limit="0" data-cols="주차,야간판매,야간팀일,야간팀일당,주간판매,주간팀일,주간팀일당" data-fmts=",,,.2f,,,.2f"></tbody></table></div>
+        <p class="note">팀·일은 판매 발생 팀·일, 주차는 야간 시작일부터 7일 단위입니다.</p></div>
     </div>
     <div class="grid2" style="margin-top:var(--cds-gap-md)">
       <div class="card"><h3>야간 팀별 (판매 순)</h3>
@@ -457,6 +468,6 @@
 </div>
 
 <script src="dash.js?v=3"></script>
-<script src="app.js?v=44"></script>
+<script src="app.js?v=45"></script>
 </body>
 </html>
