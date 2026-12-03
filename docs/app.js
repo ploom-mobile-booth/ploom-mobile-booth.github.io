@@ -40,8 +40,8 @@
   // ---------- 자료 읽기 ----------
   async function load() {
     const v = Date.now(), get = n => fetch('data/' + n + '.json?v=' + v).then(r => r.json());
-    const [daily, sales, stores, cvs, feedback, sched, meta, funnel, ops, inv, panel, mpos, gift, devIn, sampling, solo, night, targets] = await Promise.all([get('daily'), get('sales'), get('stores'), get('cvs'), get('feedback'), get('schedule'), get('meta'), get('funnel').catch(() => []), get('ops').catch(() => []), get('inventory').catch(() => []), get('panel').catch(() => []), get('mpos').catch(() => []), get('gift').catch(() => []), get('device_in').catch(() => []), get('sampling').catch(() => []), get('solo').catch(() => []), get('night').catch(() => []), get('targets').catch(() => ({}))]);
-    D.funnel = funnel; D.ops = ops; D.inv = inv; D.panel = panel; D.mpos = mpos; D.gift = gift; D.deviceIn = devIn; D.sampling = sampling; D.solo = solo; D.night = night; D.targets = targets || {};
+    const [daily, sales, stores, cvs, feedback, sched, meta, funnel, ops, inv, panel, mpos, gift, devIn, sampling, solo, night, targets, supply] = await Promise.all([get('daily'), get('sales'), get('stores'), get('cvs'), get('feedback'), get('schedule'), get('meta'), get('funnel').catch(() => []), get('ops').catch(() => []), get('inventory').catch(() => []), get('panel').catch(() => []), get('mpos').catch(() => []), get('gift').catch(() => []), get('device_in').catch(() => []), get('sampling').catch(() => []), get('solo').catch(() => []), get('night').catch(() => []), get('targets').catch(() => ({})), get('supply').catch(() => [])]);
+    D.funnel = funnel; D.ops = ops; D.inv = inv; D.panel = panel; D.mpos = mpos; D.gift = gift; D.deviceIn = devIn; D.sampling = sampling; D.solo = solo; D.night = night; D.targets = targets || {}; D.supply = supply;
     D.daily = daily; D.sales = decode(sales); D.stores = decode(stores); D.cvs = decode(cvs); D.feedback = feedback; D.sched = decode(sched); D.meta = meta;
     const addm = r => { r.월 = r.일자.slice(0, 7); r.연도 = r.일자.slice(0, 4); r.요일 = wday(r.일자); };
     D.daily.forEach(addm); D.sales.forEach(addm); D.stores.forEach(addm); D.cvs.forEach(addm); D.sched.forEach(addm);
@@ -366,6 +366,15 @@
       dash.set('g_sum', [{ 입고: gtin, 사용: gtout, 잔여: gtin - gtout, 입고횟수: gin.size, 사용일수: gout.size }]);
       const gasof = document.getElementById('g-asof'); if (gasof) gasof.textContent = gdays.length ? gdays[gdays.length - 1].slice(5).replace('-', '/') : '—';
       dash.set('g_month', [...group(grows, r => r.일자.slice(0, 7))].map(([m, g]) => ({ 월: parseInt(m.slice(5)) + '월', 입고: sum(g, r => r.입고), 사용: sum(g, r => r.사용), 월말잔여: g[g.length - 1].잔여 })));
+    }
+    // 유니폼·물자: 입고(supply.json, 품목·규격별). 사용은 따로 세지 않는다.
+    const U = D.supply || [];
+    if (U.length) {
+      const udays = [...new Set(U.map(r => r.일자))].sort();
+      dash.set('u_sum', [...group(U, r => r.품목)].map(([item, g]) => ({ 품목: item, 입고: sum(g, r => r.입고 > 0 ? r.입고 : 0), 반납: -sum(g, r => r.입고 < 0 ? r.입고 : 0), 잔여: sum(g, r => r.입고), 단위: g[0].단위, 입고횟수: new Set(g.filter(r => r.입고 > 0).map(r => r.일자)).size })));
+      dash.set('u_size', [...group(U, r => r.품목 + '|' + r.규격)].map(([k, g]) => ({ 품목: g[0].품목, 규격: g[0].규격, 입고: sum(g, r => r.입고 > 0 ? r.입고 : 0), 반납: -sum(g, r => r.입고 < 0 ? r.입고 : 0), 잔여: sum(g, r => r.입고) })));
+      dash.set('u_rows', U.map(r => ({ 일자: r.일자, 품목: r.품목, 규격: r.규격, 입고: r.입고, 비고: r.비고 || '' })).sort((a, b) => a.일자 < b.일자 ? 1 : a.일자 > b.일자 ? -1 : 0));
+      const uasof = document.getElementById('u-asof'); if (uasof) uasof.textContent = udays[udays.length - 1].slice(5).replace('-', '/');
     }
     const asof = document.getElementById('i-asof'); if (asof) asof.textContent = last.일자.slice(5).replace('-', '/'); const asof2 = document.getElementById('i-asof2'); if (asof2) asof2.textContent = last.일자.slice(5).replace('-', '/'); const ttl = document.getElementById('i-title'); if (ttl) ttl.textContent = F.month ? mlabel(F.month) + ' 말 남은 디바이스' : '지금 남은 디바이스'; const ttl2 = document.getElementById('i-title2'); if (ttl2) ttl2.textContent = F.month ? mlabel(F.month) + ' 재고 흐름' : '전체 재고 흐름'; const kl = document.getElementById('i-close-label'); if (kl) kl.textContent = F.month ? '월말 마감 재고' : '마감 재고 (최근)';
     { const cd = [...group(I, r => r.일자 + '|' + r.구분)].map(([k, g]) => { const o = { 일자: g[0].일자, 구분: g[0].구분, 소진: sum(g, r => r.소진), 마감: sum(g, r => r.마감) }; g.forEach(r => o[r.색상] = r.소진); return o; }).sort((a, b) => a.일자 < b.일자 ? 1 : a.일자 > b.일자 ? -1 : a.구분 < b.구분 ? -1 : 1).filter(r => dayOk(r.일자));

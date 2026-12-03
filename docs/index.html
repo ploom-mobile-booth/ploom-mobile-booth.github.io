@@ -336,7 +336,7 @@
       <tbody data-draw="tbl" data-cols="일자,점포명,브랜드,출고,반납,반납일,상태" data-fmts=",,,,,,"></tbody></table></div></div>
   </div>
 
-  <!-- 재고 관리 (디바이스·프런트 패널·기프트카드·MPOS 대조) -->
+  <!-- 재고 관리 (디바이스·프런트 패널·기프트카드·유니폼·물자·MPOS 대조) -->
   <div class="panel" id="p-inventory" hidden>
     <p class="note" style="margin:0 0 10px">위의 연도·월 필터를 고르면 남은 수량·입고·소진 타일과 일별 표·그래프가 그 달 기준으로 바뀝니다. 입고 내역과 월별 표는 항상 전 기간입니다.</p>
     <h3 style="margin-top:0"><span id="i-title">지금 남은 디바이스</span> (색상별, <span id="i-asof2">—</span> 마감 기준)</h3>
@@ -423,6 +423,21 @@
         <tbody data-draw="tbl" data-cols="일자,입고,사용,잔여,비고" data-fmts=",,,,"></tbody></table></div></div>
     </div>
 
+    <h2 style="margin-top:var(--cds-gap-lg)">유니폼·물자</h2>
+    <div class="kpis">
+      <div class="kpi"><div class="k">롱패딩 잔여</div><div class="v"><span data-draw="num" data-source="u_sum" data-field="잔여" data-row="0">—</span><span class="u">벌</span></div><div class="s"><span id="u-asof">—</span> 기준 · 입고 <span data-draw="num" data-source="u_sum" data-field="입고" data-row="0">—</span> − 반납 <span data-draw="num" data-source="u_sum" data-field="반납" data-row="0">—</span></div><div class="ic p"><svg viewBox="0 0 24 24"><path d="M9 3l3 2 3-2 5 3-2 4-2-1v12H8V9L6 10 4 6z"/></svg></div></div>
+      <div class="kpi"><div class="k">롱패딩 입고 누계</div><div class="v"><span data-draw="num" data-source="u_sum" data-field="입고" data-row="0">—</span><span class="u">벌</span></div><div class="s">입고 <span data-draw="num" data-source="u_sum" data-field="입고횟수" data-row="0">—</span>회</div><div class="ic g"><svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/></svg></div></div>
+    </div>
+    <div class="grid2">
+      <div class="card"><h3>사이즈별 롱패딩 (벌)</h3>
+        <div class="tw"><table data-source="u_size"><thead><tr><th data-field="품목">품목</th><th data-field="규격">사이즈</th><th class="n" data-field="입고">입고</th><th class="n" data-field="반납">반납</th><th class="n" data-field="잔여">잔여</th></tr></thead>
+        <tbody data-draw="tbl" data-cols="품목,규격,입고,반납,잔여" data-fmts=",,,,"></tbody></table></div>
+        <p class="note">겨울 유니폼 롱패딩. 입고 수량은 손으로 옮긴 값이고, 지급·반납이 생기면 날짜별 내역에 줄을 더합니다.</p></div>
+      <div class="card"><h3>일자별 입고·반납 내역</h3>
+        <div class="tw"><table data-source="u_rows"><thead><tr><th data-field="일자">일자</th><th data-field="품목">품목</th><th data-field="규격">사이즈</th><th class="n" data-field="입고">입고</th><th data-field="비고">비고</th></tr></thead>
+        <tbody data-draw="tbl" data-cols="일자,품목,규격,입고,비고" data-fmts=",,,,"></tbody></table></div></div>
+    </div>
+
     <h2 style="margin-top:var(--cds-gap-lg)">MPOS 결제 내역 대조</h2>
     <div class="kpis">
       <div class="kpi"><div class="k">대조한 날</div><div class="v"><span data-draw="num" data-source="x_mpos_sum" data-field="일수" data-row="0">—</span><span class="u">일</span></div><div class="s">완전 일치 <span data-draw="num" data-source="x_mpos_sum" data-field="일치" data-row="0">—</span>일 · 색상만 다름 <span data-draw="num" data-source="x_mpos_sum" data-field="색상만" data-row="0">—</span>일 · 수량 다름 <span data-draw="num" data-source="x_mpos_sum" data-field="수량다름" data-row="0">—</span>일</div><div class="ic g"><svg viewBox="0 0 24 24"><path d="M9 12l2 2 4-5"/><circle cx="12" cy="12" r="9"/></svg></div></div>
@@ -471,6 +486,6 @@
 </div>
 
 <script src="dash.js?v=3"></script>
-<script src="app.js?v=49"></script>
+<script src="app.js?v=50"></script>
 </body>
 </html>

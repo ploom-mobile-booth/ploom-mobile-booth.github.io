@@ -123,6 +123,15 @@ gift = [{"일자": d, "입고": q, "비고": memo} for d, q, memo in GIFT_IN]
 json.dump(gift, open(GIFT_OUT, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
 print(f"gift.json: 입고 {len(GIFT_IN)}회 {sum(r['입고'] for r in gift)}장")
 
+# ---- 유니폼·물자 입고 (벌·개). 사이즈별로 적고, 음수 = 반납·반출.
+SUPPLY_OUT = os.path.join(ROOT, "docs", "data", "supply.json")
+SUPPLY_IN = [
+    ("2026-12-03", "롱패딩", {"3XL": 150, "2XL": 50, "XL": 33}, "벌", "겨울 유니폼 입고 233벌"),
+]
+supply = [{"일자": d, "품목": item, "규격": s, "입고": q, "단위": unit, "비고": memo} for d, item, m, unit, memo in SUPPLY_IN for s, q in m.items()]
+json.dump(supply, open(SUPPLY_OUT, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+print(f"supply.json: 입고 {len(SUPPLY_IN)}회 {sum(r['입고'] for r in supply if r['입고'] > 0)}개")
+
 out = []
 for d, k, prev, inc, used, close, memo in ROWS:
     inc = inc or [0, 0, 0, 0]
