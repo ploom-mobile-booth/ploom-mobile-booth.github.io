@@ -86,18 +86,32 @@ def one_month(f):
         df = df[df.팀번호.notna()] if df.팀번호.notna().any() else df
         return df.groupby(["일자", "팀번호"]).agg(판매=("수량", "sum"), 건수=("건", "sum"), 활동시작=("활동시작", "min"), 활동종료=("활동종료", "max"), 첫판매=("시", "min"), 마지막판매=("시", "max")).reset_index()
     tn, tdd = td(N), td(D)
-    def summ(df, t):
+    pl = night_plan(start[:7]); pl = pl[(pl.일자 >= start) & (pl.일자 <= end)] if pl is not None else None
+    def day_plan():
+        """주간 배정 팀·일 (convert.py 가 만든 docs/data/schedule.json 의 스케줄 탭, 같은 날짜 범위)"""
+        try:
+            s = json.load(open(os.path.join(ROOT, "docs", "data", "schedule.json"), encoding="utf-8")); dd = s["dict"]; ci = {c: i for i, c in enumerate(s["cols"])}
+            dec = lambda c, v: dd[c][v] if isinstance(dd.get(c), list) and isinstance(v, int) else v
+            seen = set()
+            for rr in s["rows"]:
+                d0 = dec("일자", rr[ci["일자"]]); tm = dec("팀", rr[ci["팀"]])
+                if tm and start <= str(d0) <= end: seen.add((d0, tm))
+            return len(seen) or None
+        except Exception as e:
+            print("  day plan 건너뜀", e); return None
+    def summ(df, t, plan=None):
         ts = t[t.판매 > 0]; s = len(ts); op = len(t); hrs = (t.활동종료 - t.활동시작).mean()
-        return {"판매": int(df.수량.sum()), "건수": int(df.건.sum()), "매출": int(df.매출.sum()), "일수": int(df.일자.nunique()), "운영팀일": int(op), "운영팀수": int(t.팀번호.nunique()) if "팀번호" in t.columns else None, "운영당판매": r(df.수량.sum() / max(op, 1)), "운영중판매발생": r(s / max(op, 1) * 100, 1), "판매발생팀일": int(s), "하루팀수": r(op / max(df.일자.nunique(), 1), 1),
+        # 배정 기준(판매 0 팀·일 포함, 주간·야간 같은 잣대): 주간은 스케줄 탭 배정 팀·일, 야간은 야간 방문 계획표 배정 팀·일. 없으면 운영 팀·일.
+        pz = int(plan) if plan else int(op); pd_ = df.수량.sum() / max(pz, 1)
+        return {"배정팀일": pz, "배정하루팀수": r(pz / max(df.일자.nunique(), 1), 1), "배정당판매": r(pd_), "배정판매발생": r(s / max(pz, 1) * 100, 1), "배정시간당": r(pd_ / hrs) if hrs else None, "배정인당": r(pd_ / 2),
+                "판매": int(df.수량.sum()), "건수": int(df.건.sum()), "매출": int(df.매출.sum()), "일수": int(df.일자.nunique()), "운영팀일": int(op), "운영팀수": int(t.팀번호.nunique()) if "팀번호" in t.columns else None, "운영당판매": r(df.수량.sum() / max(op, 1)), "운영중판매발생": r(s / max(op, 1) * 100, 1), "판매발생팀일": int(s), "하루팀수": r(op / max(df.일자.nunique(), 1), 1),
                 "팀일당판매": r(df.수량.sum() / max(s, 1)), "인당판매": r(df.수량.sum() / max(s, 1) / 2), "활동시간": r(hrs), "시간당판매": r(df.수량.sum() / max(s, 1) / hrs) if hrs else None,
                 "활동시작": r(t.활동시작.mean()), "활동종료": r(t.활동종료.mean()), "첫판매": r(t.첫판매.mean()), "마지막판매": r(t.마지막판매.mean()),
                 "오대이상": r((ts.판매 >= 5).mean() * 100, 1) if s else None, "최대": int(t.판매.max()) if op else 0, "중앙값": r(ts.판매.median(), 1) if s else None,
                 "MPOS비중": r(df.MPOS.sum() / max(df.건.sum(), 1) * 100, 1), "회원가입율": r(df.회원.sum() / max(df.회원응답.sum(), 1) * 100, 1), "카카오율": r(df.카카오.sum() / max(df.카카오응답.sum(), 1) * 100, 1), "기재비율": r(df.회원응답.sum() / max(df.건.sum(), 1) * 100, 1),
                 "복수구매": r(df.복수.sum() / max(df.건.sum(), 1) * 100, 1), "기프트": r(df.기프트.sum() / max(df.수량.sum(), 1)), "패널": r(df.패널.sum() / max(df.수량.sum(), 1)), "흡연구역비중": r(df.흡연구역.sum() / max(df.건.sum(), 1) * 100, 1)}
-    out = {"월": start[:7], "파일": os.path.basename(f), "시작": start, "끝": end, "야간": summ(N, tn), "주간": summ(D, tdd), "야간비중": r(N.수량.sum() / max(sa[(sa.일자 >= start) & (sa.일자 <= end)].수량.sum(), 1) * 100, 1)}
-    pl = night_plan(start[:7])
+    out = {"월": start[:7], "파일": os.path.basename(f), "시작": start, "끝": end, "야간": summ(N, tn, len(pl) if pl is not None else None), "주간": summ(D, tdd, day_plan()), "야간비중": r(N.수량.sum() / max(sa[(sa.일자 >= start) & (sa.일자 <= end)].수량.sum(), 1) * 100, 1)}
     if pl is not None:
-        pl = pl[(pl.일자 >= start) & (pl.일자 <= end)]
         td0 = pl.merge(tn[["일자", "팀번호", "판매"]], on=["일자", "팀번호"], how="left"); td0["판매"] = td0.판매.fillna(0)
         unplanned = tn.merge(pl[["일자", "팀번호"]], on=["일자", "팀번호"], how="left", indicator=True); unplanned = unplanned[unplanned._merge == "left_only"]
         out["배정"] = {"팀일": int(len(pl)), "팀수": int(pl.팀번호.nunique()), "하루팀수": r(len(pl) / max(pl.일자.nunique(), 1), 1), "판매발생": int((td0.판매 > 0).sum()), "판매발생비율": r((td0.판매 > 0).mean() * 100, 1),
