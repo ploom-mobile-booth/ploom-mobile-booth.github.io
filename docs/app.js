@@ -515,6 +515,8 @@
     dash.set('ni_kpi', [kr('주간', Dd), kr('야간', N), ratio]);
     const MS = m.월전체 || {}; const sp = (MS.표 || []).map(o => ({ 구분: o.구분, 기간: o.일수 + '일', 팀: o.팀수 == null ? '—' : fi(o.팀수) + '팀', '배정 팀·일': o.배정팀일 == null ? '—' : fi(o.배정팀일), 부스: fi(o.부스) + ' (' + fi(o.점포) + ' / ' + fi(o.흡연구역) + ')', '판매 발생 부스': fi(o.판매발생부스) + ' (' + f1(o.판매발생비율) + '%)', 판매: fi(o.판매), CVS: fi(o.CVS) + ' (' + f1(o.CVS비중) + '%)', MPOS: fi(o.MPOS) + ' (' + f1(100 - o.CVS비중) + '%)', '부스당 판매': f2(o.부스당판매), '배정 팀·일당': f2(o.배정당판매), '일평균 판매': f2(o.일평균판매) + ' (' + f2(o.일평균CVS) + ' / ' + f2(o.일평균MPOS) + ')', 회원가입: fi(o.회원가입) + ' (' + f1(o.회원가입율) + '%)', 카카오: fi(o.카카오) + ' (' + f1(o.카카오율) + '%)', 기프트카드: fi(o.기프트카드) }));
     dash.set('ni_split', sp); dash.set('ni_split_day', [...(MS.일별 || [])].reverse());
+    const T = MS.표 || []; const g = (lab, k) => { const row = { 구분: lab }; T.forEach(o => row[o.구분] = fi(o[k])); return row; };
+    dash.set('ni_split_spot', T.length ? [g('점포 (Near CVS)', '점포'), g('흡연구역 (Smoking Area)', '흡연구역'), g('합계', '부스')] : []);
     dash.set('ni_dow', m.요일별 || []); dash.set('ni_week', m.주차별 || []);
     const bd = m.배정일별 || {}; dash.set('ni_day', (m.일별 || []).map(r => ({ ...r, 배정: bd[r.일자] ? bd[r.일자].배정 : null, 배정당: bd[r.일자] && bd[r.일자].배정 ? r.야간판매 / bd[r.일자].배정 : null })).reverse()); dash.set('ni_hour', m.시간대별 || []);
     const pl = []; (m.배정지점별 || []).forEach(r => pl.push({ 구분: '지점', 항목: r.지점, ...r })); (m.배정신규기존 || []).forEach(r => pl.push({ 구분: '시작점포', 항목: r.구분 + ' 점포', ...r })); dash.set('ni_plan', pl);
