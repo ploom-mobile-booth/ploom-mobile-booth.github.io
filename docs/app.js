@@ -61,8 +61,8 @@
     const brands = [...new Set(D.sales.map(r => r.브랜드).filter(Boolean))].sort(); brands.forEach(b => { const o = document.createElement('option'); o.textContent = b; $('f-brand').appendChild(o); });
     const kinds = [...new Set(D.stores.map(r => r.구분).filter(Boolean))].sort(); kinds.forEach(b => { const o = document.createElement('option'); o.textContent = b; $('f-kind').appendChild(o); });
     fillMonths();
-    ['f-year', 'f-month', 'f-brand', 'f-kind'].forEach(id => $(id).addEventListener('change', () => { F.year = $('f-year').value; if (id === 'f-year') { fillMonths(); F.month = ''; } else F.month = $('f-month').value; F.brand = $('f-brand').value; F.kind = $('f-kind').value; apply(); }));
-    $('f-reset').addEventListener('click', () => { F.year = $('f-year').options[0].value; $('f-year').value = F.year; fillMonths(); F.month = ''; F.brand = ''; F.kind = ''; $('f-brand').value = ''; $('f-kind').value = ''; apply(); });
+    ['f-year', 'f-month', 'f-brand', 'f-kind'].forEach(id => $(id).addEventListener('change', () => { F.year = $('f-year').value; if (id === 'f-year') { fillMonths(); F.month = ''; } else F.month = $('f-month').value; F.brand = $('f-brand').value; F.kind = $('f-kind').value; soloPanel(); nightPanel(); apply(); }));
+    $('f-reset').addEventListener('click', () => { F.year = $('f-year').options[0].value; $('f-year').value = F.year; fillMonths(); F.month = ''; F.brand = ''; F.kind = ''; $('f-brand').value = ''; $('f-kind').value = ''; soloPanel(); nightPanel(); apply(); });
     $('store-q').addEventListener('input', () => { storeSearch(); dash.render(); });
   }
   function fillMonths() {
@@ -457,11 +457,12 @@
   // ---------- 1인 근무 분석 (solo.json: 보고용 리포트만 사용, 필터 무관) ----------
   function soloPanel() {
     const M = D.solo || []; if (!M.length) { $('so-note').textContent = '1인 근무 표시가 있는 달의 자료가 없습니다.'; return; }
-    const m = M.find(o => o.월 === F.month) || M[M.length - 1];
+    const m = M.find(o => o.월 === F.month) || [...M].reverse().find(o => (o.일별 || []).filter(r => (r['1인운영'] || 0) + (r['2인운영'] || 0) > 0).length >= 5) || M[M.length - 1];   // 월 필터 없으면 운영 5일 이상 쌓인 가장 최근 달
     const md = s => s ? s.slice(5).replace('-', '/') : '';
     const h = v => v == null ? '—' : (Math.floor(v) + '시 ' + String(Math.round((v % 1) * 60)).padStart(2, '0') + '분');
     $('so-month').textContent = mlabel(m.월); $('so-win').textContent = md(m.비교시작) + '~' + md(m.비교끝);
-    $('so-range').textContent = '판매 데이터 탭에 팀 번호가 있는 ' + md(m.비교시작) + '~' + md(m.비교끝) + ' (' + m.비교일수 + '일)만 비교하고, ' + (m.팀없는날.length ? '팀 번호가 없는 ' + md(m.팀없는날[0]) + '~' + md(m.팀없는날[m.팀없는날.length - 1]) + '은 뺐습니다. ' : '') + '야간 제외. 1인 팀은 ' + m.일인팀수 + '개 팀입니다.';
+    const ld = m.팀연결날 || [];
+    $('so-range').textContent = md(m.비교시작) + '~' + md(m.비교끝) + ' (' + m.비교일수 + '일) 비교. ' + (ld.length ? '판매 데이터 탭에 팀 번호가 없는 ' + md(ld[0]) + '~' + md(ld[ld.length - 1]) + '은 프로그램 진행 완료 점포 탭(스케줄 순서, 이동 점포는 바로 아래 줄)으로 팀을 이었습니다. ' : '') + (m.팀없는날.length ? '점포로도 팀을 못 찾은 판매 줄이 ' + m.팀없는날.map(md).join('·') + '에 조금 있어 합계가 주간 전체보다 몇 대 적습니다. ' : '') + '야간 제외. 1인 팀은 ' + m.일인팀수 + '개 팀입니다.';
     const one = m.전체.find(x => x.유형 === '1인') || {}, two = m.전체.find(x => x.유형 === '2인') || {};
     const f2 = v => v == null ? '—' : d3.format('.2f')(v), f1 = v => v == null ? '—' : d3.format('.1f')(v);
     const pm = (m.시간대별 || []).filter(r => r.시 >= 13); const pmOne = sum(pm, r => r.일인비중), pmTwo = sum(pm, r => r.이인비중);
@@ -489,7 +490,7 @@
   // ---------- 야간 운영 (night.json: 보고용 리포트 판매 데이터의 주간/야간 열, 필터 무관) ----------
   function nightPanel() {
     const M = D.night || []; if (!M.length) { $('ni-note').textContent = '야간 판매가 있는 달의 자료가 없습니다.'; return; }
-    const m = M.find(o => o.월 === F.month) || M[M.length - 1]; const N = m.야간, Dd = m.주간;
+    const m = M.find(o => o.월 === F.month) || [...M].reverse().find(o => ((o.야간 || {}).일수 || 0) >= 5) || M[M.length - 1]; const N = m.야간, Dd = m.주간;   // 월 필터 없으면 야간 5일 이상 쌓인 가장 최근 달
     const md = s => s ? s.slice(5).replace('-', '/') : '';
     const h = v => v == null ? '—' : (Math.floor(v) + '시 ' + String(Math.round((v % 1) * 60)).padStart(2, '0') + '분');
     const f2 = v => v == null ? '—' : d3.format('.2f')(v), f1 = v => v == null ? '—' : d3.format('.1f')(v), fi = v => v == null ? '—' : d3.format(',')(v);
@@ -527,5 +528,5 @@
   }
   addEventListener('hashchange', showPanel);
 
-  load().then(() => { buildBar(); apply(); soloPanel(); nightPanel(); setupSubTabs(); showPanel(); }).catch(e => { console.error(e); $('badge').textContent = '자료를 읽지 못했습니다'; });
+  load().then(() => { buildBar(); soloPanel(); nightPanel(); apply(); setupSubTabs(); showPanel(); }).catch(e => { console.error(e); $('badge').textContent = '자료를 읽지 못했습니다'; });
 })();
