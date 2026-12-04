@@ -372,7 +372,8 @@ for year, month, f, d in files:
 daily.sort(key=lambda r: r["일자"]); sales.sort(key=lambda r: (r[0], r[1] or 0))
 apply_color_fix(sales)
 save("daily.json", daily)
-save("targets.json", TARGETS)
+NIGHT_TARGETS = {"2026-11": 500}   # 야간 월 목표 (TARGETS 는 주간 목표). 둘을 더한 값이 포스트 리포트의 전체 목표
+save("targets.json", TARGETS); save("night_targets.json", NIGHT_TARGETS)
 save("sales.json", pack(SALES_COLS, sales, ["일자", "구분", "점포코드", "브랜드", "점포명", "경로", "색상", "운영구분", "패널색상"]))
 save("stores.json", pack(STORES_COLS, stores, ["일자", "시간대", "구분", "점포코드", "브랜드", "점포명"]))
 save("cvs.json", pack(CVS_COLS, cvs, ["일자", "점포코드", "브랜드", "점포명", "반납일"]))
