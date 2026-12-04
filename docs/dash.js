@@ -40,10 +40,25 @@ const dash = (() => {
   });
 
   // 표 본문
+  let xlsxLoading = null;
+  const loadXlsx = () => window.XLSX ? Promise.resolve() : (xlsxLoading ||= new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; sc.onload = ok; sc.onerror = () => no(new Error('xlsx load')); document.head.appendChild(sc); }));
+  async function exportXlsx(table) {
+    try { await loadXlsx(); } catch (e) { alert('엑셀 변환 모듈을 불러오지 못했습니다.'); return; }
+    const tb = table.querySelector('tbody[data-draw="tbl"]'); const rows = rowsOf(table.dataset.source) || []; const cols = tb.dataset.cols.split(',');
+    const names = {}; table.querySelectorAll('thead th[data-field]').forEach(th => names[th.dataset.field] = th.textContent.trim());
+    const aoa = [cols.map(c => names[c] || c)].concat(rows.map(r => cols.map(c => { const v = r[c]; return v == null ? '' : v; })));
+    const ws = XLSX.utils.aoa_to_sheet(aoa); ws['!cols'] = cols.map((c, i) => ({ wch: Math.min(40, Math.max(8, ...aoa.map(r => String(r[i] ?? '').length + 2))) }));
+    const h3 = table.closest('.card')?.querySelector('h3'); const title = ((h3 && h3.childNodes[0]?.textContent) || table.dataset.source).trim().replace(/[\/:*?"<>|]/g, ' ').slice(0, 60);
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, title.slice(0, 31) || 'Sheet1');
+    XLSX.writeFile(wb, 'Ploom ' + title + '.xlsx');
+  }
   dash.draw('tbl', (tb) => {
     const table = tb.closest('table'); const src = table && table.dataset.source;
     const rows = rowsOf(src); tb.replaceChildren();
     if (!rows) return;
+    // 엑셀로 받기: 표가 든 .tw 앞에 단추 하나 (접힌 줄까지 전체 행을 내보냄)
+    const tw = table.closest('.tw');
+    if (tw && !tw.previousElementSibling?.classList?.contains('xlbar')) { const bar = document.createElement('div'); bar.className = 'xlbar'; const b = document.createElement('button'); b.className = 'link xl'; b.type = 'button'; b.textContent = '엑셀로 받기'; b.addEventListener('click', () => exportXlsx(table)); bar.appendChild(b); tw.before(bar); }
     const cols = tb.dataset.cols.split(','); const fmts = (tb.dataset.fmts || '').split(',');
     const keyCols = (table.dataset.rowKey || '').split(',');
     // 긴 표는 접어 둔다: data-limit 줄(기본 10)만 보이고, 버튼으로 전체 펼치기·접기
