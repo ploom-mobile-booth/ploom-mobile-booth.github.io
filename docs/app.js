@@ -518,7 +518,9 @@
     const T = MS.표 || []; const g = (lab, k) => { const row = { 구분: lab }; T.forEach(o => row[o.구분] = fi(o[k])); return row; };
     dash.set('ni_split_spot', T.length ? [g('점포 (Near CVS)', '점포'), g('흡연구역 (Smoking Area)', '흡연구역'), g('합계', '부스')] : []);
     dash.set('ni_dow', m.요일별 || []); dash.set('ni_week', m.주차별 || []);
-    const bd = m.배정일별 || {}; dash.set('ni_day', (m.일별 || []).map(r => ({ ...r, 배정: bd[r.일자] ? bd[r.일자].배정 : null, 배정당: bd[r.일자] && bd[r.일자].배정 ? r.야간판매 / bd[r.일자].배정 : null })).reverse()); dash.set('ni_hour', m.시간대별 || []);
+    const bd = m.배정일별 || {}; const nd = {}; (m.일별 || []).forEach(r => nd[r.일자] = r);
+    const allDays = ((m.월전체 || {}).일별 || []).length ? (m.월전체.일별) : (m.일별 || []);   // 달 전체 날짜: 야간이 없던 날은 0
+    dash.set('ni_day', allDays.map(a => { const r = nd[a.일자] || { 일자: a.일자, 야간판매: 0, 야간건수: 0, 야간팀: 0, 운영팀: 0, 야간팀당: 0, 주간판매: a.주간, 야간비중: 0 }; const p = bd[r.일자] ? bd[r.일자].배정 : 0; return { ...r, 배정: p, 배정당: p ? r.야간판매 / p : 0 }; }).reverse()); dash.set('ni_hour', m.시간대별 || []);
     const pl = []; (m.배정지점별 || []).forEach(r => pl.push({ 구분: '지점', 항목: r.지점, ...r })); (m.배정신규기존 || []).forEach(r => pl.push({ 구분: '시작점포', 항목: r.구분 + ' 점포', ...r })); dash.set('ni_plan', pl);
     const sh = []; (m.점포유형 || []).forEach(r => sh.push({ 구분: '점포 유형', 항목: r.구분, 야간: r.야간, 야간비중: r.야간비중, 주간: r.주간, 주간비중: r.주간비중 })); (m.브랜드 || []).forEach(r => sh.push({ 구분: '브랜드', 항목: r.브랜드, 야간: r.야간, 야간비중: r.야간비중, 주간: r.주간, 주간비중: r.주간비중 })); (m.색상 || []).forEach(r => sh.push({ 구분: '색상', 항목: r.색상, 야간: r.야간, 야간비중: r.야간비중, 주간: r.주간, 주간비중: r.주간비중 })); (m.경로 || []).forEach(r => sh.push({ 구분: '판매 경로', 항목: r.경로, 야간: r.야간, 야간비중: r.야간비중, 주간: r.주간, 주간비중: r.주간비중 }));
     dash.set('ni_share', sh); dash.set('ni_team', (m.배정팀별 || m.팀별 || []).map(r => ({ ...r, 운영일: (m.팀별 || []).find(x => x.팀번호 === r.팀번호)?.운영일 }))); dash.set('ni_store', m.점포상위 || []); const bds = {}; (m.배정분포 || []).forEach(r => bds[r.판매] = r.야간); dash.set('ni_dist', (m.분포 || []).map(r => ({ ...r, 배정: bds[r.판매] })));
