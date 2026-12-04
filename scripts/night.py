@@ -155,7 +155,40 @@ def one_month(f):
     bins = [-1, 0, 1, 2, 3, 4, 5, 7, 9, 999]; labels = ["0", "1", "2", "3", "4", "5", "6~7", "8~9", "10+"]
     dn = (pd.cut(tn[tn.판매 > 0].판매, bins=bins, labels=labels).value_counts(normalize=True).sort_index() * 100).round(1); dd = (pd.cut(tdd[tdd.판매 > 0].판매, bins=bins, labels=labels).value_counts(normalize=True).sort_index() * 100).round(1)
     out["분포"] = [{"판매": str(k), "야간": r(dn.get(k, 0), 1), "주간": r(dd.get(k, 0), 1)} for k in labels]
+    out["월전체"] = month_split(sa, start[:7], pl, C)
     return out
+
+def month_split(sa, ym, pl, C):
+    """달 전체를 주간·야간으로 나눈 포스트 리포트용 표. 부스 수는 convert.py 가 만든 stores.json(진행 완료 점포 탭), 주간 배정 팀·일은 schedule.json, 야간 배정은 야간 방문 계획표."""
+    def load(name):
+        s = json.load(open(os.path.join(ROOT, "docs", "data", name), encoding="utf-8")); dd = s["dict"]; ci = {c: i for i, c in enumerate(s["cols"])}
+        dec = lambda c, v: dd[c][v] if isinstance(dd.get(c), list) and isinstance(v, int) else v
+        return [{c: dec(c, rr[i]) for c, i in ci.items()} for rr in s["rows"]]
+    try: st = [x for x in load("stores.json") if str(x["일자"]).startswith(ym)]
+    except Exception as e: print("  stores 건너뜀", e); st = []
+    try: sc = [x for x in load("schedule.json") if str(x["일자"]).startswith(ym)]
+    except Exception as e: print("  schedule 건너뜀", e); sc = []
+    M = sa[sa.일자.astype(str).str.startswith(ym)]
+    rows = []
+    for lab, night in (("주간", False), ("야간", True)):
+        df = M[M.야간 == night]; b = [x for x in st if (x["시간대"] == "야간") == night]
+        if night: plan = int(len(pl)) if pl is not None else None; teams = int(pl.팀번호.nunique()) if pl is not None else None
+        else: plan = len({(x["일자"], x["팀"]) for x in sc}) or None; teams = len({x["팀"] for x in sc}) or None
+        days = int(df.일자.nunique()); q = int(df.수량.sum()); nb = len(b); sold = sum(1 for x in b if (x["판매"] or 0) > 0)
+        cvs = int(df[~df.MPOS].수량.sum()); mpos = int(df[df.MPOS].수량.sum())
+        rows.append({"구분": lab, "일수": days, "팀수": teams, "배정팀일": plan, "부스": nb, "점포": sum(1 for x in b if x["구분"] == "점포"), "흡연구역": sum(1 for x in b if x["구분"] == "흡연구역"),
+                     "판매발생부스": sold, "판매발생비율": r(sold / max(nb, 1) * 100, 1), "판매": q, "CVS": cvs, "MPOS": mpos, "CVS비중": r(cvs / max(q, 1) * 100, 1), "부스당판매": r(q / max(nb, 1)), "일평균판매": r(q / max(days, 1)),
+                     "일평균CVS": r(cvs / max(days, 1)), "일평균MPOS": r(mpos / max(days, 1)), "배정당판매": r(q / plan) if plan else None,
+                     "회원가입": int(df.회원.sum()), "회원가입율": r(df.회원.sum() / max(q, 1) * 100, 1), "카카오": int(df.카카오.sum()), "카카오율": r(df.카카오.sum() / max(q, 1) * 100, 1), "기프트카드": int(df.기프트.sum()), "복수구매": int(df.복수.sum())})
+    a, n = rows
+    def add(k): return (a[k] or 0) + (n[k] or 0)
+    tq = add("판매"); tb = add("부스"); tp = add("배정팀일"); days = int(M.일자.nunique())
+    rows.append({"구분": "합계", "일수": days, "팀수": add("팀수"), "배정팀일": tp, "부스": tb, "점포": add("점포"), "흡연구역": add("흡연구역"), "판매발생부스": add("판매발생부스"), "판매발생비율": r(add("판매발생부스") / max(tb, 1) * 100, 1),
+                 "판매": tq, "CVS": add("CVS"), "MPOS": add("MPOS"), "CVS비중": r(add("CVS") / max(tq, 1) * 100, 1), "부스당판매": r(tq / max(tb, 1)), "일평균판매": r(tq / max(days, 1)), "일평균CVS": r(add("CVS") / max(days, 1)), "일평균MPOS": r(add("MPOS") / max(days, 1)),
+                 "배정당판매": r(tq / tp) if tp else None, "회원가입": add("회원가입"), "회원가입율": r(add("회원가입") / max(tq, 1) * 100, 1), "카카오": add("카카오"), "카카오율": r(add("카카오") / max(tq, 1) * 100, 1), "기프트카드": add("기프트카드"), "복수구매": add("복수구매")})
+    dq = M.groupby(["일자", "야간"]).수량.sum().unstack(fill_value=0)
+    daily = [{"일자": str(i), "주간": int(rw.get(False, 0)), "야간": int(rw.get(True, 0)), "합계": int(rw.get(False, 0) + rw.get(True, 0))} for i, rw in dq.iterrows()]
+    return {"표": rows, "일별": daily}
 
 def run():
     months = []
