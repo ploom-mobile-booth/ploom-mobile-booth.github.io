@@ -36,7 +36,7 @@ def progress_team_map(f, sc):
     dcol, tcol, ccol = cc(r"날짜", r"Date"), cc(r"시간", r"Time"), cc(r"점포 ?코드", r"Store Code")
     if not (dcol and ccol): return {}
     pc["일자"] = pc[dcol].map(kd); pc = pc[pc.일자.notna()]
-    if tcol: pc = pc[~pc[tcol].astype(str).str.contains("야간")]
+    if tcol: pc = pc[~pc[tcol].astype(str).str.contains("야간|Night", case=False)]
     key = {(d, str(c).strip()): int(t) for d, c, t in zip(sc.일자, sc["점포코드"], sc.팀번호)} if "점포코드" in sc.columns else {}
     out, prev = {}, None
     for d, g in pc.groupby("일자", sort=False):
@@ -58,7 +58,7 @@ def one_month(f):
     sd["유형"] = sd.일인.map({True: "1인", False: "2인"}); sd["인원"] = sd.유형.map({"1인": 1, "2인": 2})
     sa = pd.read_excel(f, sheet_name="판매 데이터", header=0); sa.columns = [str(c).strip() for c in sa.columns]
     col = lambda *names: next((c for c in sa.columns if any(re.search(p, c) for p in names)), None)
-    C = dict(date=col(r"^Date$", r"^날짜$"), team=col(r"Team ID", r"^팀"), shift=col(r"주간/야간", r"운영 구분"), time=col(r"Sales Time", r"판매 시간"), stype=col(r"Store Type", r"점포 구분"),
+    C = dict(date=col(r"^Date$", r"^날짜$"), team=col(r"Team ID", r"^팀"), shift=col(r"주간\s*/\s*야간", r"Day\s*/\s*Night", r"운영 구분"), time=col(r"Sales Time", r"판매 시간"), stype=col(r"Store Type", r"점포 구분"),
              chain=col(r"Store Chain", r"점포 타입"), code=col(r"Store Code", r"점포 ?코드"), method=col(r"Transaction", r"판매 경로"), color=col(r"Device Color", r"디바이스 컬러"), qty=col(r"^Sales Qty", r"판매 수량"),
              member=col(r"^Membership", r"회원가입"), kakao=col(r"Kakao", r"카카오"), gift=col(r"Gift Card", r"기프트카드"), panel=col(r"Front Panel Qty", r"프런트 패널 (지급 )?수량"),
              remarks=col(r"^Remarks$"), ast=col(r"Activity Start", r"활동 시작"), aen=col(r"Activity End", r"활동 종료"))
@@ -66,7 +66,7 @@ def one_month(f):
     sa["일자"] = sa[C["date"]].map(kd); sa["팀번호"] = sa[C["team"]].map(tnum)
     sa["수량"] = pd.to_numeric(sa[C["qty"]], errors="coerce").fillna(0)   # 수량이 빈 줄 = 판매 없이 활동만 한 팀·일
     sa["건"] = sa.수량 > 0
-    sa["야간"] = sa[C["shift"]].astype(str).str.contains("야간") if C["shift"] else False
+    sa["야간"] = sa[C["shift"]].astype(str).str.contains("야간|Night", case=False) if C["shift"] else False
     # 팀 번호가 빈 줄(11/3~9)은 "프로그램 진행 완료 점포" 탭으로 팀을 잇는다: 그 탭은 날짜별로 스케줄 순서대로 점포가 적혀 있고
     # 이동한 점포는 비고 줄 바로 아래 한 줄로 붙어 있어서, 스케줄 (일자, 점포코드)로 팀을 찾고 없는 줄은 바로 위 팀으로 본다.
     # (팀 번호가 있는 11/10~20 에 같은 방법을 돌리면 954팀·일 중 941 이 팀 번호와 같다.)
@@ -96,6 +96,7 @@ def one_month(f):
     g = day.groupby(["일자", "팀번호"]).agg(판매=("수량", "sum"), 건수=("건", "sum"), MPOS=("MPOS", "sum"), 회원=("회원", "sum"), 카카오=("카카오", "sum"), 회원응답=("회원응답", "sum"), 카카오응답=("카카오응답", "sum"),
                                          기프트=("기프트", "sum"), 패널=("패널", "sum"), 복수=("복수", "sum"), 흡연구역판매=("흡연구역", "sum"), 첫판매시=("시", "min"), 마지막판매시=("시", "max"), 활동시작=("활동시작", "min"), 활동종료=("활동종료", "max")).reset_index()
     teamdays = sorted(g.일자.unique()); win = teamdays[0] if teamdays else None
+    if teamdays: sd = sd[sd.일자 <= teamdays[-1]]   # 달이 진행 중이면 리포트 마지막 날까지만 배정으로 센다 (스케줄 탭은 달 전체)
     d0 = sd.merge(g, on=["일자", "팀번호"], how="left"); d0["운영"] = d0.건수.notna()   # 판매 데이터에 그 팀·일 줄이 있으면 운영
     for c in ["판매", "건수", "MPOS", "회원", "카카오", "회원응답", "카카오응답", "기프트", "패널", "복수", "흡연구역판매"]: d0[c] = d0[c].fillna(0)
     d0["인당판매"] = d0.판매 / d0.인원; d0["활동시간"] = d0.활동종료 - d0.활동시작

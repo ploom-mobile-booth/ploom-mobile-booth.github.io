@@ -144,9 +144,9 @@ def rows_of(ws, col, hrow):
         o = {k: (r[j] if j < len(r) else None) for k, j in col.items()}; o["_raw"] = r; yield o
 
 # ---------- 탭별 변환 ----------
-DAILY = [("일자", [r"^날짜$", r"^Date$"]), ("운영구분", [r"운영 구분"]), ("판매", [r"디바이스 판매 수", r"^Sales Qty"]), ("방문자", [r"방문자", r"Visitor"]),
+DAILY = [("일자", [r"^날짜$", r"^Date$"]), ("운영구분", [r"운영 구분", r"Day\s*/\s*Night", r"주간\s*/\s*야간"]), ("판매", [r"디바이스 판매 수", r"^Sales Qty"]), ("방문자", [r"방문자", r"Visitor"]),
          ("회원가입", [r"^회원가입 수", r"^Membership"]), ("카카오", [r"카카오 친구추가 수", r"^Kakao"]), ("개인정보", [r"Personal Info"]), ("기프트카드", [r"Gift Card"]), ("복수구매", [r"Multi-Item"])]
-SALES = [("일자", [r"^날짜$", r"^Date$"]), ("운영구분", [r"운영 구분", r"주간/야간"]), ("시간", [r"판매 시간", r"Sales Time"]), ("구분", [r"점포 구분", r"^Store Type"]),
+SALES = [("일자", [r"^날짜$", r"^Date$"]), ("운영구분", [r"운영 구분", r"주간\s*/\s*야간", r"Day\s*/\s*Night"]), ("시간", [r"판매 시간", r"Sales Time"]), ("구분", [r"점포 구분", r"^Store Type"]),
          ("코드", [r"점포 코드", r"Store Code"]), ("브랜드", [r"점포 타입", r"Store Chain"]), ("점포명", [r"^점포명", r"Store Name"]), ("경로", [r"판매 경로", r"Transaction"]),
          ("색상", [r"디바이스 컬러", r"디바이스 색상", r"Device Color"]), ("수량", [r"판매 수량", r"^Sales Qty"]), ("회원가입", [r"회원가입 여부", r"^Membership"]),
          ("카카오", [r"카카오", r"^Kakao"]), ("기프트카드", [r"기프트카드 제공 수량", r"Gift Card"]), ("패널색상", [r"프런트 패널 (컬러|색상)", r"프론트 패널 (컬러|색상)", r"Front Panel Colou?r"]),
@@ -157,14 +157,30 @@ SCHED = [("팀", [r"^팀$"]), ("일자", [r"^날짜$"]), ("시간", [r"^시간$"
          ("코드", [r"^점포코드$", r"^Account Code$", r"^Code$"]), ("브랜드", [r"^점포 타입$", r"^KA$", r"^Type$"]), ("점포명", [r"^점포명$", r"^Account Name$", r"^Name$"]),
          ("주소", [r"^주소$", r"^Address"]), ("구", [r"CTY_RGN_NM"]), ("권역", [r"Expansion_Re"]), ("지점", [r"^Depot$", r"^지점$", r"^DEPOT$"])]
 
+def shift(v):
+    """운영 구분 값: Day/주간 → 주간, Night/야간 → 야간 (12월부터 영어). 그 밖(평일·주말 등)은 그대로"""
+    x = s(v)
+    if not x: return None
+    l = x.lower()
+    return "야간" if ("night" in l or "야간" in x) else "주간" if ("day" in l or "주간" in x) else x
 def conv_daily(wb):
     ws = wb["데일리 리포트"]; col, h = header_map(ws, DAILY, ["No."]); out = []
     for r in rows_of(ws, col, h):
         d = kdate(r.get("일자"))
         if not d: continue
-        o = {"일자": d, "운영구분": s(r.get("운영구분")) or None, "판매": num(r.get("판매")), "방문자": num(r.get("방문자"))}
+        o = {"일자": d, "운영구분": shift(r.get("운영구분")), "판매": num(r.get("판매")), "방문자": num(r.get("방문자"))}
         for k in ("회원가입", "카카오", "개인정보", "기프트카드", "복수구매"): o[k] = num(r.get(k), None) if k in col else None
         out.append(o)
+    # 12월부터 데일리 리포트 탭이 하루를 Day/Night 두 줄로 적는다. 11월까지(한 줄, 야간 포함 합계)와 같은 잣대로 하루 한 줄로 합친다. 야간만 따로 보는 건 night.json.
+    merged = {}
+    for o in out:
+        if o["운영구분"] in ("주간", "야간"):
+            m = merged.setdefault(o["일자"], {"일자": o["일자"], "운영구분": None, "판매": 0, "방문자": 0, "회원가입": None, "카카오": None, "개인정보": None, "기프트카드": None, "복수구매": None, "_i": len(merged)})
+            for k in ("판매", "방문자", "회원가입", "카카오", "개인정보", "기프트카드", "복수구매"):
+                if o[k] is not None: m[k] = (m[k] or 0) + o[k]
+        else: merged[("single", len(merged))] = {**o, "_i": len(merged)}
+    out = sorted(merged.values(), key=lambda m: m["_i"])
+    for m in out: m.pop("_i", None)
     return out
 
 def hm(v):
@@ -207,7 +223,7 @@ def conv_sales(wb):
         out.append([d, hour(r.get("시간")), kind(r.get("구분")) if "구분" in col else None, code_of(r.get("코드"), r.get("점포명")), brand_by_code(r.get("코드"), brand(r.get("브랜드"))), s(r.get("점포명")) or None,
                     route(r.get("경로")), color(r.get("색상")), num(r.get("수량"), 1),   # 수량 0(환불)은 0, 빈 칸은 1
                     yn(r.get("회원가입"), "완료", "미완료") if "회원가입" in col else None, yn(r.get("카카오"), "완료", "미완료") if "카카오" in col else None,
-                    num(r.get("기프트카드"), 0) if "기프트카드" in col else None, s(r.get("운영구분")) or None, *(panel_of(r.get("패널"), r.get("패널색상")) if "패널" in col else (None, None))])
+                    num(r.get("기프트카드"), 0) if "기프트카드" in col else None, shift(r.get("운영구분")), *(panel_of(r.get("패널"), r.get("패널색상")) if "패널" in col else (None, None))])
     return out
 # ---- 색상 정정 (MPOS 기준). 리포트의 하루 판매 총수량은 MPOS 승인과 같은데 색상만 다른 날(4~7월 11일, 38대)을 MPOS 색상별 수량에 맞춘다.
 # MPOS 원본엔 점포가 없어 같은 시간대의 리포트 줄(수량 1) 중에서 골랐다. (일자, 시, 점포코드, 원래 색상, 고친 색상)
@@ -266,7 +282,7 @@ def conv_stores(wb):
     for r in rows_of(ws, col, h):
         d = kdate(r.get("일자"))
         if not d or not s(r.get("코드")) and not s(r.get("점포명")): continue
-        t = s(r.get("시간대")).replace(" ", "").lower(); t = "종일" if "all" in t or t in ("종일", "평일", "주말") else ("오전" if "오전" in t else "오후" if "오후" in t else "야간" if "야간" in t else (s(r.get("시간대")) or None))
+        t = s(r.get("시간대")).replace(" ", "").lower(); t = "종일" if "all" in t or t in ("종일", "평일", "주말", "day") else ("오전" if "오전" in t else "오후" if "오후" in t else "야간" if ("야간" in t or "night" in t) else (s(r.get("시간대")) or None))
         out.append([d, t, kind(r.get("구분")) if "구분" in col else None, code_of(r.get("코드"), r.get("점포명")), brand_by_code(r.get("코드"), brand(r.get("브랜드"))), s(r.get("점포명")) or None, num(r.get("판매")), 1 if s(r.get("비고")) else 0])
     return out
 STORES_COLS = ["일자", "시간대", "구분", "점포코드", "브랜드", "점포명", "판매", "비고있음"]

@@ -12,7 +12,7 @@ BASE = r"C:\Users\VRID\OneDrive\Desktop\2026 Ploom Project\D2C\데일리 리포�
 PLAN = r"C:\Users\VRID\OneDrive\Desktop\2026 Ploom Project\D2C\야간 에이전트"   # "… Night Visit Plan_MMDD.xlsx" 의 야간 세일즈 스케줄 탭 (시간 = NIGHT 행만)
 def night_plan(month):
     """달(YYYY-MM)의 야간 배정 팀·일 (일자, 팀번호, 지점, 신규, 일인). 파일이 없으면 None."""
-    fs = [f for f in glob.glob(os.path.join(PLAN, "*Night Visit Plan*.xlsx")) if not os.path.basename(f).startswith("~$")]
+    fs = [f for f in glob.glob(os.path.join(PLAN, "*Night*Visit Plan*.xlsx")) if not os.path.basename(f).startswith("~$")]
     rows = []
     for f in fs:
         try:
@@ -20,7 +20,7 @@ def night_plan(month):
                 if "스케줄" not in sh: continue
                 sc = pd.read_excel(f, sheet_name=sh, header=0); sc.columns = [str(c).strip() for c in sc.columns]
                 if "시간" not in sc.columns or "날짜" not in sc.columns: continue
-                sc = sc[sc["시간"].astype(str).str.upper().str.contains("NIGHT")].copy()
+                sc = sc[sc["시간"].astype(str).str.upper().str.contains("NIGHT|야간")].copy()
                 sc["일자"] = sc["날짜"].map(kd); sc["팀번호"] = sc["팀"].map(tnum)
                 sc = sc[sc.일자.notna() & sc.팀번호.notna() & (sc.일자.str[:7] == month)]
                 if not len(sc): continue
@@ -51,13 +51,13 @@ def one_month(f):
     if "판매 데이터" not in pd.ExcelFile(f).sheet_names: return None
     sa = pd.read_excel(f, sheet_name="판매 데이터", header=0); sa.columns = [str(c).strip() for c in sa.columns]
     col = lambda *names: next((c for c in sa.columns if any(re.search(p, c) for p in names)), None)
-    C = dict(date=col(r"^Date$", r"^날짜$"), team=col(r"Team ID", r"^팀"), shift=col(r"주간/야간", r"운영 구분"), time=col(r"Sales Time", r"판매 시간"), stype=col(r"Store Type", r"점포 구분"),
+    C = dict(date=col(r"^Date$", r"^날짜$"), team=col(r"Team ID", r"^팀"), shift=col(r"주간\s*/\s*야간", r"Day\s*/\s*Night", r"운영 구분"), time=col(r"Sales Time", r"판매 시간"), stype=col(r"Store Type", r"점포 구분"),
              chain=col(r"Store Chain", r"점포 타입"), store=col(r"Store Name", r"^점포명"), method=col(r"Transaction", r"판매 경로"), color=col(r"Device Color", r"디바이스 컬러"), qty=col(r"^Sales Qty", r"판매 수량"),
              price=col(r"Selling Price"), member=col(r"^Membership", r"회원가입"), kakao=col(r"Kakao", r"카카오"), gift=col(r"Gift Card", r"기프트카드"), panel=col(r"Front Panel Qty", r"프런트 패널 (지급 )?수량"),
              remarks=col(r"^Remarks$"), ast=col(r"Activity Start", r"활동 시작"), aen=col(r"Activity End", r"활동 종료"))
     if not C["shift"]: return None
     sa["일자"] = sa[C["date"]].map(kd); sa = sa[sa.일자.notna()].copy()
-    sa["야간"] = sa[C["shift"]].astype(str).str.contains("야간")
+    sa["야간"] = sa[C["shift"]].astype(str).str.contains("야간|Night", case=False)
     if not sa.야간.any(): return None
     sa["팀번호"] = sa[C["team"]].map(tnum) if C["team"] else None
     # 팀 번호 정정 (일자, 적힌 번호) → 배정표의 팀. 11/25 마포에이스점 야간 3건(18:37~19:23)이 주간 번호 "41팀"으로 적혀 있는데, 그날 그 점포 야간 배정은 13팀.
@@ -169,6 +169,11 @@ def month_split(sa, ym, pl, C):
     try: sc = [x for x in load("schedule.json") if str(x["일자"]).startswith(ym)]
     except Exception as e: print("  schedule 건너뜀", e); sc = []
     M = sa[sa.일자.astype(str).str.startswith(ym)]
+    # 달이 진행 중이면 리포트 마지막 날까지만 배정으로 센다 (스케줄·야간 계획표는 달 전체가 들어 있음)
+    last = str(M.일자.max()) if len(M) else None
+    if last:
+        sc = [x for x in sc if str(x["일자"]) <= last]; st = [x for x in st if str(x["일자"]) <= last]
+        if pl is not None: pl = pl[pl.일자 <= last]
     rows = []
     for lab, night in (("주간", False), ("야간", True)):
         df = M[M.야간 == night]; b = [x for x in st if (x["시간대"] == "야간") == night]
