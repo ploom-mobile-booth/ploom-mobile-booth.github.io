@@ -98,7 +98,7 @@ def pcolor(v):
     if not t or t == "-": return None
     prem = "프리미엄" in t; pat = "패턴" in t
     base = ("제트 블랙" if "블랙" in t else "네이비 블루" if "블루" in t else "루나 실버" if "실버" in t else "라벤더" if "라벤더" in t else "다크 오키드" if "오키드" in t
-            else "아마존 그린" if "그린" in t else "일레트릭 민트" if "민트" in t else "글로셔 화이트" if "화이트" in t else None)
+            else "아마존 그린" if "그린" in t else "일레트릭 민트" if ("민트" in t or "일렉트릭" in t or "일레트릭" in t or "팝" in t) else "글로셔 화이트" if "화이트" in t else None)   # 틸 일렉트릭 팝 = 일레트릭 민트 (같은 패널, 사용자 확인 12/7)
     if base is None: return s(v)
     if pat and base == "글로셔 화이트": return "글로셔 화이트 패턴"
     if prem: return {"제트 블랙": "프리미엄 제트블랙", "네이비 블루": "프리미엄 네이비블루", "루나 실버": "프리미엄 루나 실버"}.get(base, base)
