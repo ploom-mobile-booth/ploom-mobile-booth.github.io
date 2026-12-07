@@ -388,6 +388,7 @@
   function mposCheck() {
     const M = D.mpos || []; if (!M.length) return;
     const COLORS = ['제트 블랙', '네이비 블루', '로즈 골드', '루나 실버'];
+    const MPOS_NOTES = { '2026-12-04': '중복결제 1건(제트 블랙) → 12/7 페이를 통해 강제 환불 진행' };   // 날짜별 비고 (차이 사유)
     const nc = v => { const t = String(v || '').replace(/\s/g, ''); for (const c of COLORS) { if (t.includes(c.replace(/\s/g, ''))) return c; } return t || '(없음)'; };
     const rep = new Map();
     D.sales.forEach(r => { if (!String(r.경로 || '').startsWith('MPOS')) return; let o = rep.get(r.일자); if (!o) rep.set(r.일자, o = { 건수: 0, 수량: 0, 색상: {} }); const q = +r.수량 || 1; o.건수++; o.수량 += q; const c = nc(r.색상); o.색상[c] = (o.색상[c] || 0) + q; });
@@ -396,7 +397,7 @@
     const mm = new Map(M.map(r => [r.일자, r]));
     const rows = days.map(d => { const m = mm.get(d), r = rep.get(d); const mq = m ? m.수량 : 0, rq = r ? r.수량 : 0;
       const cd = COLORS.map(c => { const a = m ? (m.색상[c] || 0) : 0, b = r ? (r.색상[c] || 0) : 0; return a === b ? null : `${c} ${a - b > 0 ? '+' : ''}${a - b}`; }).filter(Boolean).join(', ');
-      return { 일자: d, 월: d.slice(0, 7), MPOS건수: m ? m.건수 : null, MPOS수량: m ? mq : null, 취소: m ? m.취소 : null, 리포트건수: r ? r.건수 : null, 리포트수량: r ? rq : null, 차이: (m && r) ? mq - rq : null, 소진: inv.has(d) ? inv.get(d) : null, 색상차이: cd || (m && r ? '일치' : '한쪽만 있음'), 상태: !m ? '결제 내역 없음' : !r ? '리포트 없음' : (mq === rq ? (cd ? '색상만 다름' : '일치') : '수량 다름') }; });
+      return { 일자: d, 월: d.slice(0, 7), MPOS건수: m ? m.건수 : null, MPOS수량: m ? mq : null, 취소: m ? m.취소 : null, 리포트건수: r ? r.건수 : null, 리포트수량: r ? rq : null, 차이: (m && r) ? mq - rq : null, 소진: inv.has(d) ? inv.get(d) : null, 색상차이: cd || (m && r ? '일치' : '한쪽만 있음'), 상태: !m ? '결제 내역 없음' : !r ? '리포트 없음' : (mq === rq ? (cd ? '색상만 다름' : '일치') : '수량 다름'), 비고: MPOS_NOTES[d] || '' }; });
     // 월별 × 색상별 MPOS 승인 수량 (전 기간)
     const MC = ['제트 블랙', '네이비 블루', '로즈 골드', '루나 실버'];
     const mrows = [...group(M, r => r.일자.slice(0, 7))].map(([m, g]) => { const o = { 월: parseInt(m.slice(5)) + '월', 합계: sum(g, r => r.수량), 건수: sum(g, r => r.건수) }; MC.forEach(c => o[c] = sum(g, r => (r.색상 || {})[c] || 0)); return o; }).sort((a, b) => parseInt(a.월) - parseInt(b.월));
