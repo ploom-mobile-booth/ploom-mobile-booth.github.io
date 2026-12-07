@@ -163,15 +163,15 @@
   {
    "연도": 2026,
    "월": 12,
-   "파일": "2026 Dec. Ploom Agent Activity Daily Report_1204_v1.xlsx",
-   "기준일": "2026-12-04",
-   "판매": 1168,
-   "일수": 4,
-   "활동시간": 6.69,
+   "파일": "2026 Dec. Ploom Agent Activity Daily Report_1207.xlsx",
+   "기준일": "2026-12-07",
+   "판매": 1339,
+   "일수": 5,
+   "활동시간": 6.83,
    "일인팀_하루": 20.0
   }
  ],
- "updated": "2026-12-07 14:37",
- "latest": "2026-12-04",
- "latest_file": "2026 Dec. Ploom Agent Activity Daily Report_1204_v1.xlsx"
+ "updated": "2026-12-07 22:09",
+ "latest": "2026-12-07",
+ "latest_file": "2026 Dec. Ploom Agent Activity Daily Report_1207.xlsx"
 }
