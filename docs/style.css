@@ -208,8 +208,3 @@ main.pl{max-width:none;margin:0;width:100%;box-sizing:border-box;padding:26px 32
 .pl .xlbar button.xl{color:var(--navy-2);text-decoration:none;font-size:12px;padding:2px 6px}
 .pl .xlbar button.xl:hover{text-decoration:underline}
 @media print{.pl .xlbar{display:none}}
-
-details.more{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption)}
-details.more summary{cursor:pointer;color:var(--color-fg-muted);text-decoration:underline;text-underline-offset:3px;width:max-content}
-details.more ul{margin:6px 0 0;padding-left:18px}
-details.more li{margin-bottom:4px}
