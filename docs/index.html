@@ -421,6 +421,10 @@
       <div class="kpi"><div class="k">스타벅스 기프트카드 잔여</div><div class="v"><span data-draw="num" data-source="g_sum" data-field="스타벅스잔여" data-row="0">—</span><span class="u">장</span></div><div class="s">입고 <span data-draw="num" data-source="g_sum" data-field="스타벅스입고" data-row="0">—</span> − 사용 <span data-draw="num" data-source="g_sum" data-field="스타벅스사용" data-row="0">—</span> (12/13까지 지급)</div><div class="ic g"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M3 12h18M12 8v12M12 8c-2-4-6-3-5 0M12 8c2-4 6-3 5 0"/></svg></div></div>
       <div class="kpi"><div class="k">사은품 사용 누계</div><div class="v"><span data-draw="num" data-source="g_sum" data-field="사용" data-row="0">—</span><span class="u">장</span></div><div class="s">사용한 날 <span data-draw="num" data-source="g_sum" data-field="사용일수" data-row="0">—</span>일 · 입고 누계 <span data-draw="num" data-source="g_sum" data-field="입고" data-row="0">—</span>장 (판매 데이터 기준)</div><div class="ic o"><svg viewBox="0 0 24 24"><path d="M4 17l5-6 4 4 7-8"/><path d="M16 7h4v4"/></svg></div></div>
     </div>
+    <div class="card"><h3>12월 기간별 사은품 지급</h3>
+      <div class="tw"><table data-source="g_period"><thead><tr><th data-field="기간">기간</th><th data-field="사은품">사은품</th><th class="n" data-field="영업일">영업일</th><th class="n" data-field="판매">판매</th><th class="n" data-field="사용">지급 (장)</th><th class="n" data-field="대당">판매 1대당</th><th data-field="비고">비고</th></tr></thead>
+      <tbody data-draw="tbl" data-cols="기간,사은품,영업일,판매,사용,대당,비고" data-fmts=",,,,,.2f,"></tbody></table></div>
+      <p class="note">12월 1일~3일 14시 20분경까지 스타벅스 기프트카드, 3일 오후~7일 지급 중지, 8일~13일 스타벅스 기프트카드 재개, 14일(월)부터 편의점 5천원 쿠폰입니다. 지급 수량은 데일리 리포트의 기프트카드 제공 수량을 기간별로 더한 값이고, 아직 자료가 없는 날은 0으로 보입니다.</p></div>
     <div class="grid2">
       <div class="card"><h3>종류별 입고·사용·잔여 (장)</h3>
         <div class="tw"><table data-source="g_kind"><thead><tr><th data-field="종류">종류</th><th class="n" data-field="입고">입고</th><th class="n" data-field="입고횟수">입고 횟수</th><th class="n" data-field="사용">사용</th><th class="n" data-field="사용일수">사용한 날</th><th class="n" data-field="잔여">잔여</th></tr></thead>
@@ -498,6 +502,6 @@
 </div>
 
 <script src="dash.js?v=4"></script>
-<script src="app.js?v=58"></script>
+<script src="app.js?v=59"></script>
 </body>
 </html>

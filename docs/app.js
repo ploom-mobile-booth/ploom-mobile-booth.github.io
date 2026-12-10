@@ -354,7 +354,8 @@
       dash.set('p_color', [...group(P, r => r.색상)].map(([c, g]) => ({ 색상: c, 입고: sum(g, r => r.입고), 비중: tin ? r1(sum(g, r => r.입고) / tin * 100) : null })).sort((a, b) => b.입고 - a.입고));
     }
     // 스타벅스 기프트카드 → 편의점 5천원 쿠폰: 입고(gift.json) vs 사용(판매 데이터의 기프트카드 제공 수량). 전환일(gift.json 의 전환 행) 전 사용은 스타벅스, 이후는 편의점 쿠폰으로 센다.
-    const G = D.gift || [];
+    const GP = (D.gift || []).filter(r => r.기간);
+    const G = (D.gift || []).filter(r => !r.기간);
     if (G.length) {
       const sw = (G.find(r => r.전환) || {}).일자 || '9999-12-31';
       const kindOf = d => d >= sw ? '편의점 쿠폰' : '스타벅스';
@@ -370,6 +371,7 @@
       const gtin = sum(G, r => r.입고), gtout = sum([...gout.values()], v => v), ks = kinds[0], kc = kinds[1];
       dash.set('g_sum', [{ 입고: gtin, 사용: gtout, 잔여: gtin - gtout, 입고횟수: gin.size, 사용일수: gout.size, 스타벅스잔여: ks.잔여, 스타벅스입고: ks.입고, 스타벅스사용: ks.사용, 쿠폰잔여: kc.잔여, 쿠폰입고: kc.입고, 쿠폰사용: kc.사용, 쿠폰사용일수: kc.사용일수 }]);
       const gact = grows.filter(r => r.입고 > 0 || r.사용 > 0).map(r => r.일자); const gasof = document.getElementById('g-asof'); if (gasof) gasof.textContent = gact.length ? gact[gact.length - 1].slice(5).replace('-', '/') : '—';
+      dash.set('g_period', GP.map(p => { const inR = d => d >= p.시작 && (!p.끝 || d <= p.끝); const u = sum(gdays.filter(inR), d => gout.get(d) || 0), q = sum(D.daily.filter(r => inR(r.일자)), r => r.판매), nd = D.daily.filter(r => inR(r.일자)).length; return { 기간: p.시작.slice(5).replace('-', '/') + ' ~ ' + (p.끝 ? p.끝.slice(5).replace('-', '/') : ''), 사은품: p.사은품, 영업일: nd, 판매: q, 사용: u, 대당: q ? r2(u / q) : null, 비고: p.비고 }; }));
       dash.set('g_month', [...group(grows, r => r.일자.slice(0, 7))].map(([m, g]) => ({ 월: parseInt(m.slice(5)) + '월', 입고: sum(g, r => r.입고), 사용: sum(g, r => r.사용), 스타벅스사용: sum(g.filter(r => r.종류 === '스타벅스'), r => r.사용), 쿠폰사용: sum(g.filter(r => r.종류 === '편의점 쿠폰'), r => r.사용), 월말잔여: g[g.length - 1].잔여 })));
     }
     // 유니폼·물자: 입고(supply.json, 품목·규격별). 사용은 따로 세지 않는다.

@@ -127,6 +127,14 @@ GIFT_IN = [
     ("2026-12-10", 3598, "편의점 5천원 쿠폰 실물 입고 (사무실). 12/14부터 지급", "편의점 쿠폰"),
 ]
 gift = [{"일자": d, "입고": q, "비고": memo, "종류": kind} for d, q, memo, kind in GIFT_IN]
+# 12월 사은품 지급 기간 (시작, 끝(None=진행 중), 사은품, 비고). 사이트의 "12월 기간별 지급" 표가 이걸로 사용 수량을 나눈다.
+GIFT_PERIODS = [
+    ("2026-12-01", "2026-12-03", "스타벅스 기프트카드", "12월 3일 14시 20분경까지 지급"),
+    ("2026-12-04", "2026-12-07", "지급 없음", "JTI 리걸팀 검토로 지급 중지 (12/3 오후~12/7)"),
+    ("2026-12-08", "2026-12-13", "스타벅스 기프트카드", "12월 8일 판매부터 지급 재개"),
+    ("2026-12-14", None, "편의점 5천원 쿠폰", "12월 14일(월)부터 사은품 변경"),
+]
+for a, b, kind, memo in GIFT_PERIODS: gift.append({"기간": True, "시작": a, "끝": b, "사은품": kind, "비고": memo})
 gift.append({"일자": GIFT_SWITCH, "입고": 0, "비고": "이 날부터 지급물이 편의점 5천원 쿠폰으로 변경", "종류": "편의점 쿠폰", "전환": True})
 json.dump(gift, open(GIFT_OUT, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
 print(f"gift.json: 입고 {len(GIFT_IN)}회 {sum(q for _, q, _, _ in GIFT_IN)}장 (스타벅스 {sum(q for _, q, _, k in GIFT_IN if k == '스타벅스')}, 편의점 쿠폰 {sum(q for _, q, _, k in GIFT_IN if k != '스타벅스')})")
