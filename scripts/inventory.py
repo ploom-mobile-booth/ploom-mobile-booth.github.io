@@ -6,7 +6,7 @@
 한 줄 = (일자, 구분, [전일재고 4색], [입고 4색] 또는 None, [소진 4색], [마감 4색], 비고)
 디바이스 입고 내역은 DEVICE_IN 에 (일자, 구분, {색상: 수량}, 비고) 로 추가한다 → docs/data/device_in.json (재고 흐름 ROWS 와 별개의 목록이며, 10월 이후 입고는 ROWS 의 입고 칸에도 넣어야 마감이 맞는다)
 프런트 패널 입고는 PANEL_IN 에 (일자, {색상: 수량}, 비고) 로 추가한다 → docs/data/panel.json
-스타벅스 기프트카드 입고는 GIFT_IN 에 (일자, 수량, 비고) 로 추가한다 → docs/data/gift.json
+스타벅스 기프트카드·편의점 쿠폰 입고는 GIFT_IN 에 (일자, 수량, 비고, 종류) 로 추가한다 → docs/data/gift.json. 종류는 "스타벅스" 또는 "편의점 쿠폰"(5천원). 2026-12-14부터 지급물이 편의점 쿠폰으로 바뀌었고 그 날짜는 GIFT_SWITCH 에 둔다(사용 집계를 종류별로 나누는 기준).
 색상 순서: 제트 블랙, 네이비 블루, 로즈 골드, 실버
 메일에 표가 없는 날(10/16, 10/23)은 앞뒤 마감 재고 차이로 소진을 계산했고 '추정'으로 표시한다.
 """
@@ -116,17 +116,20 @@ panel = [{"일자": d, "색상": c, "입고": q, "비고": memo} for d, m, memo 
 json.dump(panel, open(PANEL_OUT, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
 print(f"panel.json: 입고 {sum(1 for _, m, _ in PANEL_IN if any(q > 0 for q in m.values()))}회 {sum(r['입고'] for r in panel if r['입고'] > 0)}개, 반납 {-sum(r['입고'] for r in panel if r['입고'] < 0)}개")
 
-# ---- 스타벅스 기프트카드 입고 (장). 사용은 판매 데이터의 기프트카드 제공 수량(sales.json 기프트카드)으로 센다.
+# ---- 스타벅스 기프트카드 → 편의점 5천원 쿠폰 입고 (장). 사용은 판매 데이터의 기프트카드 제공 수량(sales.json 기프트카드)으로 세고, GIFT_SWITCH 전은 스타벅스·이후는 편의점 쿠폰 사용으로 나눈다.
 GIFT_OUT = os.path.join(ROOT, "docs", "data", "gift.json")
+GIFT_SWITCH = "2026-12-14"  # 이 날부터 고객 지급물이 스타벅스 기프트카드 → 편의점 5천원 쿠폰(실물)
 GIFT_IN = [
-    ("2026-10-01", 2855, "10월 시작 수량"),
-    ("2026-10-12", 6300, "추가 보충"),
-    ("2026-11-05", 2880, "입고"),
-    ("2026-11-20", 3750, "입고"),
+    ("2026-10-01", 2855, "10월 시작 수량", "스타벅스"),
+    ("2026-10-12", 6300, "추가 보충", "스타벅스"),
+    ("2026-11-05", 2880, "입고", "스타벅스"),
+    ("2026-11-20", 3750, "입고", "스타벅스"),
+    ("2026-12-10", 3598, "편의점 5천원 쿠폰 실물 입고 (사무실). 12/14부터 지급", "편의점 쿠폰"),
 ]
-gift = [{"일자": d, "입고": q, "비고": memo} for d, q, memo in GIFT_IN]
+gift = [{"일자": d, "입고": q, "비고": memo, "종류": kind} for d, q, memo, kind in GIFT_IN]
+gift.append({"일자": GIFT_SWITCH, "입고": 0, "비고": "이 날부터 지급물이 편의점 5천원 쿠폰으로 변경", "종류": "편의점 쿠폰", "전환": True})
 json.dump(gift, open(GIFT_OUT, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
-print(f"gift.json: 입고 {len(GIFT_IN)}회 {sum(r['입고'] for r in gift)}장")
+print(f"gift.json: 입고 {len(GIFT_IN)}회 {sum(q for _, q, _, _ in GIFT_IN)}장 (스타벅스 {sum(q for _, q, _, k in GIFT_IN if k == '스타벅스')}, 편의점 쿠폰 {sum(q for _, q, _, k in GIFT_IN if k != '스타벅스')})")
 
 # ---- 유니폼·물자 입고 (벌·개). 사이즈별로 적고, 음수 = 반납·반출.
 SUPPLY_OUT = os.path.join(ROOT, "docs", "data", "supply.json")
