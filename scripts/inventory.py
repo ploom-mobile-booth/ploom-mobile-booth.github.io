@@ -155,6 +155,30 @@ supply = [{"일자": d, "품목": item, "규격": s, "입고": q, "단위": unit
 json.dump(supply, open(SUPPLY_OUT, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
 print(f"supply.json: 입고 {len(SUPPLY_IN)}회 {sum(r['입고'] for r in supply if r['입고'] > 0)}개")
 
+# ---- 4~9월 일별 흐름(추정): 메일 재고 표가 없으므로 소진은 MPOS 색상별 승인 수량(docs/data/mpos.json), 마감은 9월 마감 재고(10/1 시작 수량)에서 거꾸로 역산.
+#      입고는 DEVICE_IN 의 3/27 이후 줄(진열용 포함: 9월 마감 4,776에 진열용이 들어 있다가 10/1에 반출됨)을 그 날짜(운영일이 아니면 다음 운영일)에 넣는다. 3/27 입고는 4/6 시작 재고로 본다.
+#      반품 같은 조정은 반영되지 않아 '추정'으로 표시한다. 실행하면 역산한 4/6 시작 재고와 3/27 입고(진열용 포함)의 차이를 알려 준다.
+_CK = {c: ("루나 실버" if c == "실버" else c) for c in COLORS}
+_mp = sorted((r for r in json.load(open(os.path.join(ROOT, "docs", "data", "mpos.json"), encoding="utf-8")) if r["일자"] < ROWS[0][0]), key=lambda r: r["일자"])
+_days = [r["일자"] for r in _mp]
+_inc = {}
+for d, k, q, memo in DEVICE_IN:
+    if d >= ROWS[0][0] or d <= _days[0] or "샘플링" in k: continue
+    dd = next((x for x in _days if x >= d), None)
+    if dd:
+        v = _inc.setdefault(dd, [0, 0, 0, 0])
+        for i, c in enumerate(COLORS): v[i] += q.get(_CK[c], 0)
+_close = list(ROWS[0][2]); PRE = []
+for r in reversed(_mp):
+    used = [r["색상"].get(_CK[c], 0) for c in COLORS]
+    inc = _inc.get(r["일자"]); prev = [_close[i] + used[i] - (inc[i] if inc else 0) for i in range(4)]
+    PRE.append((r["일자"], D, prev, inc, used, list(_close), "추정: 소진은 MPOS 색상별 승인 수량, 마감은 9월 마감 재고에서 역산 (반품 등 조정 미반영)"))
+    _close = prev
+PRE.reverse()
+_start = [sum(q.get(_CK[c], 0) for d, k, q, memo in DEVICE_IN if d <= _days[0]) for c in COLORS]
+print("4~9월 추정 행", len(PRE), "역산 4/6 시작 재고", PRE[0][2], "3/27 입고(진열용 포함)", _start, "차이", [PRE[0][2][i] - _start[i] for i in range(4)])
+ROWS = PRE + ROWS
+
 out = []
 for d, k, prev, inc, used, close, memo in ROWS:
     inc = inc or [0, 0, 0, 0]
