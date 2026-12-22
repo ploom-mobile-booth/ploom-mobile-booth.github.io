@@ -363,10 +363,12 @@
       const kindOf = d => d >= sw ? '편의점 쿠폰' : '스타벅스';
       const gin = new Map(); G.forEach(r => gin.set(r.일자, (gin.get(r.일자) || 0) + (+r.입고 || 0)));
       const g0 = [...gin.keys()].sort()[0] || '';
-      const gout = new Map(); D.sales.forEach(r => { if (+r.기프트카드 > 0 && r.일자 >= g0) gout.set(r.일자, (gout.get(r.일자) || 0) + +r.기프트카드); });
+      const gout = new Map(); D.sales.forEach(r => { if (+r.기프트카드 > 0 && r.일자 >= g0 && r.일자 < sw) gout.set(r.일자, (gout.get(r.일자) || 0) + +r.기프트카드); });
+      // 전환일부터는 판매 데이터 탭의 기프트카드 열이 스타벅스만 적어 쿠폰이 빠지므로, 일별 리포트의 사은품 제공 수량(쿠폰+스타벅스)으로 센다
+      D.daily.forEach(r => { if (+r.기프트카드 > 0 && r.일자 >= sw) gout.set(r.일자, (gout.get(r.일자) || 0) + +r.기프트카드); });
       const gdays = [...new Set([...gin.keys(), ...gout.keys()])].sort();
       const bal = { '스타벅스': 0, '편의점 쿠폰': 0 };
-      const grows = []; gdays.forEach(d => { const k = kindOf(d), o = gout.get(d) || 0, ins = G.filter(r => r.일자 === d); const memo = [...new Set(ins.map(r => r.비고).filter(Boolean))].join(' · '); const ks = [...new Set(ins.filter(r => r.입고 > 0).map(r => r.종류 || '스타벅스'))]; if (o > 0 || !ks.length) { if (!ks.includes(k)) ks.push(k); } ks.sort((a, b) => a === k ? 1 : b === k ? -1 : 0).forEach(kk => { const i = sum(ins.filter(r => (r.종류 || '스타벅스') === kk), r => r.입고), u = kk === k ? o : 0; bal[kk] += i - u; grows.push({ 일자: d, 종류: kk, 입고: i, 사용: u, 잔여: bal[kk], 비고: memo }); }); });
+      const grows = []; gdays.forEach(d => { const k = kindOf(d), o = gout.get(d) || 0, ins = G.filter(r => r.일자 === d); const memo = [...new Set(ins.map(r => r.비고).filter(Boolean))].join(' · '); const ks = [...new Set(ins.filter(r => r.입고 > 0 || r.사용 > 0).map(r => r.종류 || '스타벅스'))]; if (o > 0 || !ks.length) { if (!ks.includes(k)) ks.push(k); } const man = kk => sum(ins.filter(r => (r.종류 || '스타벅스') === kk), r => +r.사용 || 0), manOther = sum(ks.filter(kk => kk !== k), man); ks.sort((a, b) => a === k ? 1 : b === k ? -1 : 0).forEach(kk => { const i = sum(ins.filter(r => (r.종류 || '스타벅스') === kk), r => +r.입고 || 0), u = kk === k ? Math.max(0, o - manOther) : man(kk); bal[kk] += i - u; grows.push({ 일자: d, 종류: kk, 입고: i, 사용: u, 잔여: bal[kk], 비고: memo }); }); });
       dash.set('g_daily', grows.filter(r => dayOk(r.일자)).reverse());
       const kinds = ['스타벅스', '편의점 쿠폰'].map(k => { const i = sum(G.filter(r => (r.종류 || '스타벅스') === k), r => r.입고), o = sum(grows.filter(r => r.종류 === k), r => r.사용); return { 종류: k, 입고: i, 사용: o, 잔여: i - o, 입고횟수: new Set(G.filter(r => (r.종류 || '스타벅스') === k && r.입고 > 0).map(r => r.일자)).size, 사용일수: grows.filter(r => r.종류 === k && r.사용 > 0).length }; });
       dash.set('g_kind', kinds);
