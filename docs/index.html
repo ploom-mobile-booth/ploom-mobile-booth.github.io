@@ -371,7 +371,7 @@
         <p class="note">MPOS 결제 내역에서 상태 성공·거래구분 승인인 건의 수량 합(4월부터). 취소 건은 뺀 값이며, CVS 쿠폰 판매는 들어 있지 않습니다.</p></div>
     <h3>재고 흐름 그래프</h3>
     <div class="grid1">
-      <div class="card"><h3>일별 마감 재고 (대)</h3><div class="legend" data-source="i_daily"><span><i data-c="0"></i>주간</span><span><i data-c="1"></i>야간</span><span><i data-c="2"></i>합계</span></div><div class="chart" data-draw="line" data-source="i_daily" data-x="일자" data-y="주간마감,야간마감,마감" data-xfmt="date"></div><p class="note">9월 마감 4,776대로 시작해 10월 1일 DP(진열용) 220대 반출, 10월 21일(1,920대)과 11월 11일(2,208대)에 입고, 11월 16일부터 야간 재고를 따로 셉니다. 11월 20일 주간 96대를 야간으로 옮겼습니다.</p></div>
+      <div class="card"><h3>일별 마감 재고 (대)</h3><div class="legend" data-source="i_daily"><span><i data-c="0"></i>주간</span><span><i data-c="1"></i>야간</span><span><i data-c="2"></i>합계</span></div><div class="chart" data-draw="line" data-source="i_daily" data-x="일자" data-y="주간마감,야간마감,마감" data-xfmt="date"></div><p class="note">9월 마감 4,776대로 시작해 10월 1일 DP(진열용) 220대 반출, 10월 21일(1,920대)과 11월 11일(2,208대)에 입고, 11월 16일부터 야간 재고를 따로 셉니다. 11월 20일 주간 96대를 야간으로 옮겼습니다. 12월부터는 주간·야간이 같은 재고를 쓰므로(주간 마감 → 야간 시작) 합계만 그립니다.</p></div>
     </div>
     <div class="card" style="margin-top:var(--cds-gap-md)"><h3>일별 재고 흐름 (주간+야간, 대)</h3>
       <div class="tw"><table data-source="i_daily"><thead><tr><th data-field="일자">일자</th><th class="n" data-field="전일">시작</th><th class="n" data-field="입고">입고</th><th class="n" data-field="소진">소진</th><th class="n" data-field="마감">마감</th><th class="n" data-field="주간마감">주간</th><th class="n" data-field="야간마감">야간</th><th class="n" data-field="MPOS">MPOS 결제</th><th class="n" data-field="차이">소진−MPOS</th><th class="n" data-field="판매">전체 판매</th><th data-field="비고">비고</th></tr></thead>
